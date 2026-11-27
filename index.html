@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#060912" />
+    <meta name="description" content="竖屏弹幕射击 + 波次构筑" />
+    <title>深空突袭 · 构筑射击</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage" data-layout="compact">
+        <header id="dock-top"></header>
+        <main id="main">
+          <aside id="side-left"></aside>
+          <div id="game"><div id="ui"></div></div>
+          <aside id="side-right"></aside>
+        </main>
+        <footer id="dock-bottom"></footer>
+      </div>
+      <div id="rotate-hint" hidden>
+        <p>请将手机竖屏游玩</p>
+        <small>横屏下画面过小，体验会明显下降</small>
+        <button id="rotate-continue" type="button">仍要继续</button>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
