@@ -47,8 +47,8 @@ export type AimMode = 'forward' | 'track' | 'orbit' | 'radial' | 'sweep' | 'shie
 export type CrateKind = 'supply' | 'upgrade' | 'weapon' | 'cursed';
 export type EffectKind = 'event' | 'tick' | 'dynamic' | 'weaponMod';
 export type AttackKind = 'aimed' | 'spread' | 'ring' | 'burst' | 'laser' | 'wall';
-export type FormationShape = 'line-h' | 'v' | 'column' | 'arc' | 'crossing' | 'scatter';
-export type EntrySide = 'top' | 'topLeft' | 'topRight' | 'left' | 'right';
+export type FormationShape = 'line-h' | 'v' | 'column' | 'arc' | 'crossing' | 'scatter' | 'diamond' | 'stagger';
+export type EntrySide = 'top' | 'topLeft' | 'topRight' | 'topRandom' | 'left' | 'right';
 /** normal：5 关通关；endless：关卡无上限，阵亡结算。 */
 export type RunMode = 'normal' | 'endless';
 

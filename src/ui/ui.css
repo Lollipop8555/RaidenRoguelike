@@ -412,12 +412,37 @@ body {
 /* ---------- 悬浮操作按钮 ---------- */
 .hud-actions {
   position: absolute;
-  left: calc(var(--play-x, 0px) + var(--play-w, 720px) - 54px);
+  left: auto;
+  right: calc(100% - var(--play-x, 0px) - var(--play-w, 720px) + 12px);
   top: calc(var(--play-y, 0px) + 84px);
   z-index: 6;
   display: flex;
+  align-items: center;
   gap: 8px;
+  padding: 4px 5px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(8, 14, 26, 0.62);
+  backdrop-filter: blur(6px);
   pointer-events: auto;
+}
+
+.hud-actions .hud-score-inline {
+  min-width: 44px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text);
+  opacity: 0.92;
+}
+
+.hud-actions .btn.btn-icon {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+  border-color: rgba(111, 227, 255, 0.25);
+  background: rgba(111, 227, 255, 0.12);
+  color: var(--cyan);
 }
 
 #stage[data-layout='docks'] .hud-actions {
@@ -425,7 +450,7 @@ body {
   left: auto;
   top: auto;
   margin: 0 auto;
-  padding: 0;
+  padding: 4px 5px 4px 12px;
 }
 
 /* ---------- 战况抽屉 ---------- */

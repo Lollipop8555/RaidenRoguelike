@@ -12,19 +12,22 @@ export interface Anchor {
   y: number;
 }
 
-export function entryAnchor(entry: FormationDef['entry']): Anchor {
+export function entryAnchor(entry: FormationDef['entry'], rng?: Rng): Anchor {
   switch (entry) {
     case 'topLeft':
-      return { x: GAME_W * 0.2, y: -50 };
+      return { x: rng ? rng.range(GAME_W * 0.08, GAME_W * 0.34) : GAME_W * 0.2, y: -50 };
     case 'topRight':
-      return { x: GAME_W * 0.8, y: -50 };
+      return { x: rng ? rng.range(GAME_W * 0.66, GAME_W * 0.92) : GAME_W * 0.8, y: -50 };
+    case 'topRandom':
+      return { x: rng ? rng.range(GAME_W * 0.14, GAME_W * 0.86) : GAME_W / 2, y: -50 };
     case 'left':
-      return { x: -60, y: GAME_H * 0.22 };
+      return { x: -60, y: rng ? rng.range(GAME_H * 0.14, GAME_H * 0.42) : GAME_H * 0.22 };
     case 'right':
-      return { x: GAME_W + 60, y: GAME_H * 0.22 };
+      return { x: GAME_W + 60, y: rng ? rng.range(GAME_H * 0.14, GAME_H * 0.42) : GAME_H * 0.22 };
     case 'top':
     default:
-      return { x: GAME_W / 2, y: -50 };
+      // 即使是普通的 top 编队，也从顶部随机偏左/偏右进入，不再固定正中
+      return { x: rng ? rng.range(GAME_W * 0.2, GAME_W * 0.8) : GAME_W / 2, y: -50 };
   }
 }
 
@@ -60,6 +63,23 @@ export function layout(f: FormationDef, rng: Rng): Offset[] {
     }
     case 'crossing': {
       for (let i = 0; i < n; i += 1) out.push({ x: 0, y: i * s });
+      break;
+    }
+    case 'diamond': {
+      const r = s * Math.max(1, n * 0.5);
+      for (let i = 0; i < n; i += 1) {
+        const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+        out.push({ x: Math.cos(a) * r * 0.9, y: Math.sin(a) * r * 0.55 });
+      }
+      break;
+    }
+    case 'stagger': {
+      const rows = Math.ceil(n / 2);
+      for (let i = 0; i < n; i += 1) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        out.push({ x: (col === 0 ? -1 : 1) * s * 0.45, y: (row - (rows - 1) / 2) * s });
+      }
       break;
     }
     case 'scatter':

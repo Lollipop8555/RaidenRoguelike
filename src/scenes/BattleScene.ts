@@ -130,6 +130,7 @@ export class BattleScene extends Phaser.Scene {
   private perfVisible = false;
   private perfTimer = 0;
   private actions!: HTMLElement;
+  private actionScore!: HTMLElement;
   private degrade = 0;
   private lowFpsMs = 0;
   private reducedMotion = false;
@@ -208,15 +209,16 @@ export class BattleScene extends Phaser.Scene {
 
     this.actions = document.createElement('div');
     this.actions.className = 'hud-actions';
+    this.actionScore = document.createElement('span');
+    this.actionScore.className = 'hud-score-inline';
+    this.actionScore.title = '得分';
     const pauseBtn = document.createElement('button');
     pauseBtn.type = 'button';
     pauseBtn.className = 'btn btn-icon';
-    pauseBtn.textContent = 'Ⅱ';
-    pauseBtn.title = '暂停';
-    pauseBtn.addEventListener('click', () => this.togglePause());
     pauseBtn.textContent = '≡';
     pauseBtn.title = '菜单';
-    this.actions.append(pauseBtn);
+    pauseBtn.addEventListener('click', () => this.togglePause());
+    this.actions.append(this.actionScore, pauseBtn);
 
     this.effectApi = this.buildHookApi();
     this.setupInput();
@@ -961,13 +963,34 @@ export class BattleScene extends Phaser.Scene {
   // ---------------------------------------------------------------- 生成
 
   private spawnFormation(def: FormationDef): void {
-    const anchor = entryAnchor(def.entry);
+    const anchor = entryAnchor(def.entry, this.rng);
+    const offsets = formationLayout(def, this.rng);
+
+    // 整体边界修正：宽队形不会被挤到屏幕边上，也不会从侧边一半出画
+    if (offsets.length > 0) {
+      let minX = Number.POSITIVE_INFINITY;
+      let maxX = Number.NEGATIVE_INFINITY;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxY = Number.NEGATIVE_INFINITY;
+      for (const o of offsets) {
+        minX = Math.min(minX, o.x);
+        maxX = Math.max(maxX, o.x);
+        minY = Math.min(minY, o.y);
+        maxY = Math.max(maxY, o.y);
+      }
+      if (def.entry === 'left' || def.entry === 'right') {
+        anchor.y = Phaser.Math.Clamp(anchor.y, 90 - minY, GAME_H - 140 - maxY);
+      } else {
+        anchor.x = Phaser.Math.Clamp(anchor.x, MARGIN + 20 - minX, GAME_W - MARGIN - 20 - maxX);
+      }
+    }
+
     if (def.entry === 'left' || def.entry === 'right') {
       const px = def.entry === 'left' ? 16 : GAME_W - 16;
       const py = Phaser.Math.Clamp(anchor.y + 30, 90, GAME_H - 140);
       this.spawnPortal(px, py);
     }
-    const offsets = formationLayout(def, this.rng);
+
     const hpMul = mobHpMul(this.run.stageIndex, this.run.mode);
     const mul = rewardMulOf(this.run.stageIndex, this.run.sectionIndex, this.run.mode);
 
@@ -1981,12 +2004,15 @@ export class BattleScene extends Phaser.Scene {
       maxHp: this.run.maxHp,
       shield: this.run.shield,
       coins: this.run.coins,
-      score: this.run.score,
       stage: this.run.stageIndex,
       section: this.run.sectionIndex,
       progress,
       endless: this.run.mode === 'endless',
     });
+    if (this.actionScore) {
+      const text = Math.round(this.run.score).toLocaleString('en-US');
+      if (this.actionScore.textContent !== text) this.actionScore.textContent = text;
+    }
   }
 
   private clearBossBar(): void {

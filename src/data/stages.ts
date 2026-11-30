@@ -9,12 +9,12 @@ export const STAGES: StageDef[] = [
     id: 1,
     name: '近地轨道',
     sections: [
-      { quota: 50, spawnDurationMs: SECTION_SPAWN_WINDOW_MS, formationPool: pool([['scout-line5', 3], ['scout-v3', 2], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2]]) },
-      { quota: 55, spawnDurationMs: SECTION_SPAWN_WINDOW_MS, formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2]]) },
+      { quota: 50, spawnDurationMs: SECTION_SPAWN_WINDOW_MS, formationPool: pool([['scout-line5', 3], ['scout-v3', 2], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2], ['weaver-side3', 1]]) },
+      { quota: 55, spawnDurationMs: SECTION_SPAWN_WINDOW_MS, formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2], ['interceptor-diamond4', 1]]) },
       {
         quota: 60,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2]]),
+        formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2], ['shard-cross5', 1]]),
         bossId: 'fortress',
       },
     ],
@@ -26,17 +26,17 @@ export const STAGES: StageDef[] = [
       {
         quota: 110,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['interceptor-arc4', 2], ['shard-arc4', 2], ['ufo-pair', 1]]),
+        formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['interceptor-arc4', 2], ['shard-arc4', 2], ['ufo-pair', 1], ['interceptor-diamond4', 2]]),
       },
       {
         quota: 120,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['scout-line5', 2], ['interceptor-arc4', 3], ['scout-column4', 2], ['weaver-fig3', 2], ['ufo-pair', 1]]),
+        formationPool: pool([['scout-line5', 2], ['interceptor-arc4', 3], ['scout-column4', 2], ['weaver-fig3', 2], ['ufo-pair', 1], ['weaver-side3', 2], ['shard-cross5', 2]]),
       },
       {
         quota: 130,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['scout-v3', 2], ['interceptor-arc4', 3], ['interceptor-cross6', 1], ['weaver-fig3', 2], ['ufo-pair', 1]]),
+        formationPool: pool([['scout-v3', 2], ['interceptor-arc4', 3], ['interceptor-cross6', 1], ['weaver-fig3', 2], ['ufo-pair', 1], ['ufo-edge2', 1]]),
         bossId: 'cruiser',
       },
     ],
@@ -48,17 +48,17 @@ export const STAGES: StageDef[] = [
       {
         quota: 230,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['scout-line5', 2], ['interceptor-arc4', 2], ['ufo-pair', 2], ['sniper-pair', 1]]),
+        formationPool: pool([['scout-line5', 2], ['interceptor-arc4', 2], ['ufo-pair', 2], ['sniper-pair', 1], ['darter-cross4', 1], ['sniper-corners2', 1]]),
       },
       {
         quota: 250,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['interceptor-arc4', 2], ['ufo-pair', 2], ['gunner-pair', 2], ['sniper-pair', 2], ['hauler-solo', 1]]),
+        formationPool: pool([['interceptor-arc4', 2], ['ufo-pair', 2], ['gunner-pair', 2], ['sniper-pair', 2], ['hauler-solo', 1], ['ufo-edge2', 2], ['shard-cross5', 2]]),
       },
       {
         quota: 270,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['interceptor-cross6', 1], ['ufo-loop3', 2], ['gunner-pair', 2], ['ufo-pair', 1], ['bomber-pair', 2]]),
+        formationPool: pool([['interceptor-cross6', 1], ['ufo-loop3', 2], ['gunner-pair', 2], ['ufo-pair', 1], ['bomber-pair', 2], ['bomber-stagger2', 2]]),
         bossId: 'hive',
       },
     ],
@@ -70,17 +70,17 @@ export const STAGES: StageDef[] = [
       {
         quota: 440,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['scout-v3', 2], ['ufo-pair', 2], ['gunner-pair', 2], ['diver-solo', 1], ['bomber-pair', 2], ['orbiter-loop2', 1]]),
+        formationPool: pool([['scout-v3', 2], ['ufo-pair', 2], ['gunner-pair', 2], ['diver-solo', 1], ['bomber-pair', 2], ['orbiter-loop2', 1], ['mortar-diamond3', 1], ['darter-cross4', 2]]),
       },
       {
         quota: 470,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['interceptor-arc4', 2], ['ufo-loop3', 2], ['gunner-trio', 1], ['diver-pair', 1], ['darter-trio', 2], ['mortar-pair', 1]]),
+        formationPool: pool([['interceptor-arc4', 2], ['ufo-loop3', 2], ['gunner-trio', 1], ['diver-pair', 1], ['darter-trio', 2], ['mortar-pair', 1], ['bomber-stagger2', 2], ['sniper-corners2', 1]]),
       },
       {
         quota: 500,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['ufo-loop3', 2], ['gunner-trio', 2], ['diver-pair', 2], ['mixed-assault', 1], ['orbiter-loop2', 2], ['mortar-pair', 2]]),
+        formationPool: pool([['ufo-loop3', 2], ['gunner-trio', 2], ['diver-pair', 2], ['mixed-assault', 1], ['orbiter-loop2', 2], ['mortar-pair', 2], ['mortar-diamond3', 2], ['darter-cross4', 2]]),
         bossId: 'fortress',
       },
     ],
@@ -92,17 +92,17 @@ export const STAGES: StageDef[] = [
       {
         quota: 620,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['interceptor-cross6', 2], ['ufo-loop3', 2], ['gunner-trio', 2], ['diver-pair', 1], ['warden-pair', 2], ['darter-trio', 1]]),
+        formationPool: pool([['interceptor-cross6', 2], ['ufo-loop3', 2], ['gunner-trio', 2], ['diver-pair', 1], ['warden-pair', 2], ['darter-trio', 1], ['bomber-stagger2', 2], ['mortar-diamond3', 2]]),
       },
       {
         quota: 660,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['ufo-loop3', 2], ['gunner-trio', 2], ['mixed-assault', 2], ['mixed-sweep', 1], ['mortar-pair', 2], ['crusher-solo', 1]]),
+        formationPool: pool([['ufo-loop3', 2], ['gunner-trio', 2], ['mixed-assault', 2], ['mixed-sweep', 1], ['mortar-pair', 2], ['crusher-solo', 1], ['sniper-corners2', 2], ['darter-cross4', 2]]),
       },
       {
         quota: 700,
         spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
-        formationPool: pool([['mixed-assault', 2], ['mixed-sweep', 2], ['gunner-trio', 2], ['diver-pair', 2], ['late-mixed', 2], ['warden-pair', 2]]),
+        formationPool: pool([['mixed-assault', 2], ['mixed-sweep', 2], ['gunner-trio', 2], ['diver-pair', 2], ['late-mixed', 2], ['warden-pair', 2], ['mortar-diamond3', 2], ['bomber-stagger2', 2]]),
         bossId: 'cruiser',
       },
     ],
@@ -118,6 +118,9 @@ const ENDLESS_POOLS: ReturnType<typeof pool>[] = [
     ['diver-pair', 1],
     ['late-mixed', 2],
     ['mortar-pair', 1],
+    ['mortar-diamond3', 2],
+    ['bomber-stagger2', 2],
+    ['darter-cross4', 2],
   ]),
   pool([
     ['gunner-trio', 3],
@@ -127,6 +130,9 @@ const ENDLESS_POOLS: ReturnType<typeof pool>[] = [
     ['late-mixed', 2],
     ['warden-pair', 2],
     ['crusher-solo', 1],
+    ['sniper-corners2', 2],
+    ['mortar-diamond3', 2],
+    ['darter-cross4', 2],
   ]),
   pool([
     ['mixed-assault', 3],
@@ -136,6 +142,10 @@ const ENDLESS_POOLS: ReturnType<typeof pool>[] = [
     ['late-mixed', 3],
     ['mortar-pair', 2],
     ['crusher-solo', 1],
+    ['bomber-stagger2', 3],
+    ['mortar-diamond3', 3],
+    ['darter-cross4', 2],
+    ['sniper-corners2', 2],
   ]),
 ];
 

@@ -5,7 +5,6 @@ export interface HudState {
   maxHp: number;
   shield: number;
   coins: number;
-  score: number;
   stage: number;
   section: number;
   progress: number;
@@ -46,9 +45,7 @@ export function createHud(): Hud {
 
   const bottom = el('div', 'hud-bottom');
   const coins = el('span', 'hud-coins', '');
-  const score = el('span', 'hud-score', '');
   bottom.appendChild(coins);
-  bottom.appendChild(score);
 
   const loadout = el('div', 'hud-loadout');
   loadout.style.display = 'none';
@@ -61,7 +58,7 @@ export function createHud(): Hud {
   let lastKey = '';
 
   const update = (state: HudState): void => {
-    const key = `${state.hp}|${state.maxHp}|${state.shield}|${state.coins}|${state.score}|${state.stage}|${state.section}|${state.progress.toFixed(2)}|${state.endless ? 1 : 0}`;
+    const key = `${state.hp}|${state.maxHp}|${state.shield}|${state.coins}|${state.stage}|${state.section}|${state.progress.toFixed(2)}|${state.endless ? 1 : 0}`;
     if (key === lastKey) return;
     lastKey = key;
 
@@ -74,7 +71,6 @@ export function createHud(): Hud {
     waveText.textContent = `${state.endless ? '无尽 · ' : ''}第 ${state.stage} 关 · 段 ${state.section}/3`;
     fill.style.width = `${Math.max(0, Math.min(1, state.progress)) * 100}%`;
     coins.textContent = `◎ ${Math.round(state.coins)}`;
-    score.textContent = `${Math.round(state.score).toLocaleString('en-US')}`;
   };
 
   const setLoadout = (html: string): void => {
