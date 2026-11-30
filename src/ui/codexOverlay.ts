@@ -41,6 +41,16 @@ const ENEMY_TAG: Record<EnemyId, string> = {
   ufo: '正弦漂移',
   gunner: '悬停射击',
   diver: '俯冲',
+  bomber: '重装环弹',
+  sniper: '远程狙击',
+  weaver: '8 字穿梭',
+  orbiter: '环形巡航',
+  darter: '高速俯冲',
+  crusher: '横向扫场',
+  mortar: '悬停连发',
+  shard: '弧线快攻',
+  warden: '扇形封锁',
+  hauler: '运输补给',
 };
 
 let root: HTMLElement | null = null;

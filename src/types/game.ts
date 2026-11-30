@@ -12,7 +12,22 @@ export type ShipId =
   | 'pulse'
   | 'sting';
 export type WeaponId = 'vulcan' | 'spread' | 'laser' | 'homing' | 'orbit';
-export type EnemyId = 'scout' | 'interceptor' | 'ufo' | 'gunner' | 'diver';
+export type EnemyId =
+  | 'scout'
+  | 'interceptor'
+  | 'ufo'
+  | 'gunner'
+  | 'diver'
+  | 'bomber'
+  | 'sniper'
+  | 'weaver'
+  | 'orbiter'
+  | 'darter'
+  | 'crusher'
+  | 'mortar'
+  | 'shard'
+  | 'warden'
+  | 'hauler';
 export type BossId = 'fortress' | 'cruiser' | 'hive' | 'bastion' | 'scythe' | 'monolith' | 'reactor';
 export type ItemCategory = 'stat' | 'mechanic' | 'econ' | 'curse';
 export type Rarity = 'common' | 'rare' | 'epic';

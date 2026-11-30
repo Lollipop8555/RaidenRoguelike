@@ -276,12 +276,129 @@ export class BootScene extends Phaser.Scene {
         roundRect(6 * k, 25 * k, 5 * k, 6 * k, 1.5 * k, dark);
         roundRect(21 * k, 25 * k, 5 * k, 6 * k, 1.5 * k, dark);
         outline(hull, 0xffffff, 1, 0.28);
-      } else {
+      } else if (id === 'diver') {
         const hull = P([[16, 30], [30, 6], [22, 10], [16, 2], [10, 10], [2, 6]]);
         poly(hull, dark);
         poly(P([[16, 26], [25, 8], [20, 12], [16, 6], [12, 12], [7, 8]]), c);
         poly(P([[16, 22], [20, 10], [16, 14], [12, 10]]), light);
         outline(hull, 0xffffff, 1, 0.3);
+      } else if (id === 'bomber') {
+        const hull = P([[16, 2], [30, 10], [28, 26], [16, 30], [4, 26], [2, 10]]);
+        poly(hull, dark);
+        poly(P([[16, 6], [25, 12], [24, 24], [16, 27], [8, 24], [7, 12]]), c);
+        roundRect(3 * k, 18 * k, 5 * k, 9 * k, 2 * k, dark);
+        roundRect(24 * k, 18 * k, 5 * k, 9 * k, 2 * k, dark);
+        circle(16 * k, 14 * k, 4 * k, light);
+        circle(16 * k, 14 * k, 1.8 * k, 0x0b1020);
+        outline(hull, 0xffffff, 1, 0.25);
+      } else if (id === 'sniper') {
+        const hull = P([[16, 1], [22, 12], [20, 28], [16, 31], [12, 28], [10, 12]]);
+        poly(hull, dark);
+        poly(P([[16, 5], [19, 13], [18, 27], [16, 29], [14, 27], [13, 13]]), c);
+        poly(P([[11, 14], [4, 24], [13, 20]]), dark);
+        poly(P([[21, 14], [28, 24], [19, 20]]), dark);
+        circle(16 * k, 11 * k, 2.4 * k, light);
+        circle(16 * k, 11 * k, 1 * k, 0xffffff);
+        outline(hull, 0xffffff, 1, 0.24);
+      } else if (id === 'weaver') {
+        const hull = P([
+          [16, 12],
+          [27, 3],
+          [30, 6],
+          [21, 16],
+          [30, 27],
+          [27, 30],
+          [16, 20],
+          [5, 30],
+          [2, 27],
+          [11, 16],
+          [2, 6],
+          [5, 3],
+        ]);
+        poly(hull, dark);
+        poly(
+          P([
+            [16, 14],
+            [24, 7],
+            [26, 8],
+            [20, 16],
+            [26, 24],
+            [24, 25],
+            [16, 18],
+            [8, 25],
+            [6, 24],
+            [12, 16],
+            [6, 8],
+            [8, 7],
+          ]),
+          c,
+          0.92,
+        );
+        circle(16 * k, 16 * k, 2.2 * k, light);
+        outline(hull, 0xffffff, 1, 0.28);
+      } else if (id === 'orbiter') {
+        const hull = P([[16, 6], [26, 11], [26, 21], [16, 26], [6, 21], [6, 11]]);
+        poly(hull, dark);
+        poly(P([[16, 9], [23, 13], [23, 19], [16, 23], [9, 19], [9, 13]]), c);
+        circle(8 * k, 16 * k, 3 * k, light);
+        circle(24 * k, 16 * k, 3 * k, light);
+        circle(16 * k, 16 * k, 2.6 * k, 0x0b1020);
+        circle(16 * k, 16 * k, 1.2 * k, light);
+        outline(hull, 0xffffff, 1, 0.26);
+      } else if (id === 'darter') {
+        const hull = P([[16, 1], [20, 16], [16, 31], [12, 16]]);
+        poly(hull, dark);
+        poly(P([[16, 5], [18, 16], [16, 27], [14, 16]]), c);
+        poly(P([[13, 17], [4, 23], [12, 14]]), dark);
+        poly(P([[19, 17], [28, 23], [20, 14]]), dark);
+        circle(16 * k, 13 * k, 1.6 * k, light);
+        outline(hull, 0xffffff, 1, 0.3);
+      } else if (id === 'crusher') {
+        const hull = P([[16, 3], [29, 8], [31, 20], [24, 30], [8, 30], [1, 20], [3, 8]]);
+        poly(hull, dark);
+        poly(P([[16, 7], [25, 11], [26, 19], [21, 26], [11, 26], [6, 19], [7, 11]]), c);
+        roundRect(6 * k, 19 * k, 20 * k, 4 * k, 2 * k, 0x0b1020);
+        poly(P([[9, 25], [16, 29], [23, 25], [16, 27]]), light);
+        circle(16 * k, 14 * k, 3 * k, light);
+        outline(hull, 0xffffff, 1, 0.26);
+      } else if (id === 'mortar') {
+        const hull = P([[16, 2], [27, 9], [27, 25], [16, 31], [5, 25], [5, 9]]);
+        poly(hull, dark);
+        poly(P([[16, 6], [22, 11], [22, 23], [16, 27], [10, 23], [10, 11]]), c);
+        roundRect(12 * k, 1 * k, 8 * k, 13 * k, 3 * k, 0x0b1020);
+        roundRect(14 * k, 3 * k, 4 * k, 9 * k, 2 * k, light);
+        circle(16 * k, 22 * k, 2.6 * k, light);
+        outline(hull, 0xffffff, 1, 0.26);
+      } else if (id === 'shard') {
+        const hull = P([[16, 2], [22, 16], [16, 30], [10, 16]]);
+        poly(hull, dark);
+        poly(P([[16, 6], [19, 16], [16, 26], [13, 16]]), c);
+        circle(16 * k, 16 * k, 1.6 * k, light);
+        outline(hull, 0xffffff, 1, 0.3);
+      } else if (id === 'warden') {
+        const hull = P([[16, 3], [27, 8], [29, 18], [23, 28], [9, 28], [3, 18], [5, 8]]);
+        poly(hull, dark);
+        poly(P([[16, 7], [23, 11], [24, 18], [20, 24], [12, 24], [8, 18], [9, 11]]), c);
+        roundRect(1 * k, 14 * k, 6 * k, 10 * k, 2 * k, dark);
+        roundRect(25 * k, 14 * k, 6 * k, 10 * k, 2 * k, dark);
+        circle(16 * k, 15 * k, 3.4 * k, light);
+        circle(16 * k, 15 * k, 1.4 * k, 0x0b1020);
+        outline(hull, 0xffffff, 1, 0.26);
+      } else if (id === 'hauler') {
+        const hull = P([[6, 6], [26, 6], [30, 12], [30, 24], [26, 29], [6, 29], [2, 24], [2, 12]]);
+        poly(hull, dark);
+        poly(P([[7, 9], [25, 9], [27, 14], [27, 22], [24, 26], [8, 26], [5, 22], [5, 14]]), c);
+        roundRect(8 * k, 12 * k, 7 * k, 8 * k, 1.5 * k, 0x0b1020);
+        roundRect(18 * k, 12 * k, 7 * k, 8 * k, 1.5 * k, 0x0b1020);
+        circle(16 * k, 23 * k, 2.4 * k, light);
+        outline(hull, 0xffffff, 1, 0.26);
+      } else {
+        // 兜底：新增敌机但忘画贴图时，用一个通用箭头
+        const hull = P([[16, 2], [30, 24], [16, 18], [2, 24]]);
+        poly(hull, dark);
+        poly(P([[16, 6], [25, 21], [16, 16], [7, 21]]), c);
+        circle(16 * k, 14 * k, 2.2 * k, light);
+        outline(hull, 0xffffff, 1, 0.25);
       }
 
       emit(`enemy-${id}`, s, s);

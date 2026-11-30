@@ -801,6 +801,7 @@ export class BattleScene extends Phaser.Scene {
 
     onEnemyKilled(this.run, enemy.x, enemy.y, this.effectApi);
     this.tryDropCrate();
+    if (enemy.def.id === 'hauler') this.spawnCrate();
   }
 
   private hitPlayer(damage: number): void {
