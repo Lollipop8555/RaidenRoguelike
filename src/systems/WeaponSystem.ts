@@ -151,7 +151,7 @@ export class WeaponSystem {
       if (ch.cd > 0) continue;
       ch.cd = cooldownOf(ch.baseCooldown, ctx.stats);
 
-      const angles = solveAngles(ch, ctx.px, ctx.py, ctx.targets, ctx.stats);
+      const angles = solveAngles({ ...ch, phase: ch.orbitPhase }, ctx.px, ctx.py, ctx.targets, ctx.stats);
       for (const angle of angles) {
         fire({
           x: ctx.px + Math.cos(angle) * MUZZLE_OFFSET,

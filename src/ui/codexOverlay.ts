@@ -33,6 +33,8 @@ const AIM_LABEL: Record<string, string> = {
   forward: '前向',
   track: '追踪',
   orbit: '环绕',
+  radial: '环射',
+  sweep: '螺旋',
 };
 
 const ENEMY_TAG: Record<EnemyId, string> = {

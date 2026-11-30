@@ -12,6 +12,8 @@ export interface AimSpec {
   spreadDeg: number;
   multiShot: boolean;
   range: number;
+  /** 环形/螺旋类武器的时间相位（弧度），由武器系统累计 */
+  phase?: number;
 }
 
 export function nearestTarget(px: number, py: number, targets: readonly AimTarget[], range: number): AimTarget | null {
@@ -36,11 +38,22 @@ export function solveAngles(
 ): number[] {
   const extra = spec.multiShot ? stats.projectileCount : 0;
   const total = Math.max(1, spec.projectiles + extra);
+  const phase = spec.phase ?? 0;
+
+  if (spec.aim === 'radial') {
+    const n = Math.max(4, total);
+    const out: number[] = [];
+    for (let i = 0; i < n; i += 1) out.push(phase + (Math.PI * 2 * i) / n);
+    return out;
+  }
 
   let base = -Math.PI / 2;
   if (spec.aim === 'track') {
     const t = nearestTarget(px, py, targets, spec.range);
     if (t) base = Math.atan2(t.y - py, t.x - px);
+  } else if (spec.aim === 'sweep') {
+    // 左右摆动的扫射：相位由 WeaponSystem 的 orbitPhase 驱动
+    base += Math.sin(phase) * 0.8;
   }
 
   const spread = ((spec.spreadDeg + (extra > 0 ? 6 : 0)) * Math.PI) / 180;

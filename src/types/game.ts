@@ -11,7 +11,18 @@ export type ShipId =
   | 'magnet'
   | 'pulse'
   | 'sting';
-export type WeaponId = 'vulcan' | 'spread' | 'laser' | 'homing' | 'orbit';
+export type WeaponId =
+  | 'vulcan'
+  | 'spread'
+  | 'laser'
+  | 'homing'
+  | 'orbit'
+  | 'gatling'
+  | 'rail'
+  | 'missile'
+  | 'nova'
+  | 'helix'
+  | 'sentinel';
 export type EnemyId =
   | 'scout'
   | 'interceptor'
@@ -31,7 +42,7 @@ export type EnemyId =
 export type BossId = 'fortress' | 'cruiser' | 'hive' | 'bastion' | 'scythe' | 'monolith' | 'reactor';
 export type ItemCategory = 'stat' | 'mechanic' | 'econ' | 'curse';
 export type Rarity = 'common' | 'rare' | 'epic';
-export type AimMode = 'forward' | 'track' | 'orbit';
+export type AimMode = 'forward' | 'track' | 'orbit' | 'radial' | 'sweep';
 export type CrateKind = 'supply' | 'upgrade' | 'weapon' | 'cursed';
 export type EffectKind = 'event' | 'tick' | 'dynamic' | 'weaponMod';
 export type AttackKind = 'aimed' | 'spread' | 'ring' | 'burst' | 'laser' | 'wall';

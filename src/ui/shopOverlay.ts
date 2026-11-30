@@ -26,6 +26,8 @@ const AIM_LABEL: Record<string, string> = {
   forward: '前向',
   track: '追踪',
   orbit: '环绕',
+  radial: '环射',
+  sweep: '螺旋',
 };
 
 const LOCK_ICON = `<svg viewBox="0 0 16 18" width="12" height="14" aria-hidden="true">

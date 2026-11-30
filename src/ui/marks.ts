@@ -33,6 +33,16 @@ const WEAPON_ICONS: Record<WeaponId, string> = {
   laser: '<g fill="currentColor"><rect x="10.5" y="2" width="3" height="16" rx="1"/><circle cx="12" cy="21" r="2"/></g>',
   homing: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19c6 0 4-13 14-13"/><path d="M14 3l4 3-4 3"/></g><g fill="currentColor"><circle cx="4" cy="19" r="1.6"/></g>',
   orbit: '<g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.4" stroke-dasharray="2 3"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="3.6" r="1.8"/><circle cx="12" cy="20.4" r="1.8"/></g>',
+  gatling:
+    '<g fill="currentColor"><rect x="7.6" y="2" width="2.4" height="15" rx="1"/><rect x="10.8" y="2" width="2.4" height="15" rx="1"/><rect x="14" y="2" width="2.4" height="15" rx="1"/><rect x="5.6" y="16.4" width="12.8" height="4" rx="1.6"/></g>',
+  rail: '<g fill="currentColor"><rect x="10.6" y="1" width="2.8" height="20" rx="1.2"/><rect x="6.4" y="11" width="2" height="10" rx="1"/><rect x="15.6" y="11" width="2" height="10" rx="1"/><rect x="4.6" y="20.2" width="14.8" height="2.4" rx="1.2"/></g>',
+  missile:
+    '<g fill="currentColor"><path d="M6.6 4l1.8 3H4.8z"/><rect x="5.2" y="7" width="2.8" height="9" rx="1"/><path d="M12 1.6l2.2 3.6h-4.4z"/><rect x="10.6" y="5.2" width="2.8" height="10" rx="1"/><path d="M17.4 4l1.8 3h-3.6z"/><rect x="16" y="7" width="2.8" height="9" rx="1"/></g>',
+  nova: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3.4M12 18.6V22M2 12h3.4M18.6 12H22M5.2 5.2l2.4 2.4M16.4 16.4l2.4 2.4M18.8 5.2l-2.4 2.4M7.6 16.4l-2.4 2.4"/></g>',
+  helix:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19c4 0 4-14 8-14s4 14 8 14"/></g><circle cx="4" cy="19" r="1.8" fill="currentColor"/>',
+  sentinel:
+    '<g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4" r="1.7"/><circle cx="5" cy="16.5" r="1.7"/><circle cx="19" cy="16.5" r="1.7"/></g>',
 };
 
 const ITEM_GLYPH: Record<string, keyof typeof G> = {
