@@ -14,9 +14,11 @@ import type {
 import {
   CRATE,
   DT_CLAMP_MS,
+  ENDLESS_MAX_STAGE,
   GAME_H,
   GAME_W,
   MARGIN,
+  MAX_ALIVE,
   PLAYER_HITBOX,
   SECTIONS_PER_STAGE,
   TOTAL_STAGES,
@@ -65,7 +67,7 @@ import { createHud, type Hud } from '../ui/hud';
 import { renderSidePanels } from '../ui/panels';
 import { closeShop, openShop, refreshShop } from '../ui/shopOverlay';
 import { closePause, openPause, openResult, openSelect } from '../ui/overlays';
-import { openDrawer } from '../ui/drawer';
+import { closeDrawer, openDrawer } from '../ui/drawer';
 import { closeHome, closePanels, openHome } from '../ui/homeOverlay';
 import { closeCodex, openCodex, type CodexPreviews } from '../ui/codexOverlay';
 import { layout, type LayoutInfo } from '../ui/layout';
@@ -230,6 +232,9 @@ export class BattleScene extends Phaser.Scene {
             weapons: this.run ? this.run.weapons.map((w) => ({ id: w.id, tier: w.tier })) : [],
             invincible: this.gmInvincible,
             noBreak: this.gmNoBreak,
+            stage: this.run?.stageIndex ?? 1,
+            section: this.run?.sectionIndex ?? 1,
+            mode: this.run?.mode ?? 'normal',
           }),
           grant: (id, tier) => this.gmEquip(id, tier, false),
           trial: (id, tier) => this.gmEquip(id, tier, true),
@@ -249,6 +254,7 @@ export class BattleScene extends Phaser.Scene {
           setNoBreak: (on) => {
             this.gmNoBreak = on;
           },
+          jump: (stage, section) => this.gmJump(stage, section),
         });
       });
     }
@@ -1162,6 +1168,33 @@ export class BattleScene extends Phaser.Scene {
     if (this.phase === 'shop' && this.run.shop) refreshShop(this.run, this.stats);
   }
 
+  private gmJump(stage: number, section: number): void {
+    if (!this.run || this.phase === 'result') return;
+    const requested = Phaser.Math.Clamp(Math.floor(stage) || 1, 1, ENDLESS_MAX_STAGE);
+    // 跳到第 5 关之后自动使用无尽关卡生成（内容来自 stageAt(..., 'endless')）
+    if (requested > TOTAL_STAGES) this.run.mode = 'endless';
+    const maxStage = this.run.mode === 'endless' ? ENDLESS_MAX_STAGE : TOTAL_STAGES;
+    const targetStage = Math.min(requested, maxStage);
+    const targetSection = Phaser.Math.Clamp(Math.floor(section) || 1, 1, SECTIONS_PER_STAGE);
+
+    closeShop();
+    closePause();
+    closeDrawer();
+    closeHome();
+    closePanels();
+
+    for (const c of this.bossColliders) c.destroy();
+    this.bossColliders = [];
+    this.boss?.despawn();
+    this.boss = null;
+    this.clearBossBar();
+    this.clearField();
+    this.stageSys = null;
+
+    this.startSection(targetStage, targetSection);
+    this.updateHud();
+  }
+
   // ---------------------------------------------------------------- 主循环
 
   update(_time: number, delta: number): void {
@@ -1427,7 +1460,9 @@ export class BattleScene extends Phaser.Scene {
   private updateStage(dt: number): void {
     const sys = this.stageSys;
     if (!sys) return;
-    const ev = sys.update(dt, this.activeEnemies().length);
+    // 掉帧时主动收紧同屏上限，避免低端设备继续恶化
+    const cap = this.degrade >= 2 ? 24 : this.degrade >= 1 ? 36 : MAX_ALIVE;
+    const ev = sys.update(dt, this.activeEnemies().length, cap);
     if (ev) this.handleStageEvent(ev);
   }
 
@@ -1435,6 +1470,8 @@ export class BattleScene extends Phaser.Scene {
     if (!ev) return;
     if (ev.kind === 'spawn') {
       this.spawnFormation(ev.formation);
+    } else if (ev.kind === 'spawnWave') {
+      for (const formation of ev.formations) this.spawnFormation(formation);
     } else if (ev.kind === 'boss') {
       this.spawnBoss(this.pickBoss(ev.bossId));
     } else if (ev.kind === 'end') {
@@ -1934,7 +1971,7 @@ export class BattleScene extends Phaser.Scene {
     const sys = this.stageSys;
     let progress = 0;
     if (this.boss?.active) progress = this.boss.hp / this.boss.maxHp;
-    else if (sys) progress = 1 - sys.quota / sys.quotaMax;
+    else if (sys) progress = sys.progress;
 
     this.hud.update({
       hp: this.run.hp,

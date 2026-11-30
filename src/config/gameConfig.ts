@@ -11,25 +11,27 @@ export const SECTIONS_PER_STAGE = 3;
  * - 玩家伤害每关 ×1.25（WeaponSystem），所以杂兵血量按 1.24 跟随，Boss 按 1.3 略超，
  *   保证「打得动、但越来越抗揍」。
  * - 收益按 0.35/段 继续线性外推（段 15 之后），与商店随段序号线性通胀的价格同步。
- * - 配额继续涨、出怪间隔缩短到 1.7s 为止，段长最终由 SECTION_HARD_CAP_MS 收口。
+ * - 刷怪参考窗口固定 22s；普通关靠逐关提高总权重、无尽靠权重曲线提升密度，
+ *   阶段仍以总权重刷完结算，同屏满员会自然拉长战斗时间。
  */
 export const ENDLESS_MAX_STAGE = 999;
 export const ENDLESS_MOB_GROWTH = 1.24;
 export const ENDLESS_BOSS_GROWTH = 1.3;
 export const ENDLESS_REWARD_STEP = 0.35;
-export const ENDLESS_QUOTA_STEP = 3;
-export const ENDLESS_SPAWN_STEP = 50;
-export const ENDLESS_SPAWN_FLOOR = 1700;
+/** 无尽刷怪权重曲线：每段总权重 = base × growth^extra，窗口固定 */
+export const ENDLESS_WEIGHT_BASE = 700;
+export const ENDLESS_WEIGHT_GROWTH = 1.05;
+/** 所有段共用的固定刷怪参考窗口（只决定密度，阶段仍以权重刷完结束） */
+export const SECTION_SPAWN_WINDOW_MS = 22000;
 
-export const MAX_ALIVE = 20;
+export const MAX_ALIVE = 48;
 export const SECTION_CLEANUP_MS = 20000;
-export const SECTION_HARD_CAP_MS = 75000;
 export const SPAWN_INTERVAL_MS = 2600;
 
 export const POOL = {
   playerBullets: 256,
-  enemyBullets: 512,
-  enemies: 48,
+  enemyBullets: 1024,
+  enemies: 80,
   pickups: 64,
   crates: 8,
 } as const;

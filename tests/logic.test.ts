@@ -442,14 +442,14 @@ describe('无尽模式曲线', () => {
     }
   });
 
-  it('第 6 关起继续生成关卡：配额上升、出怪加快、段末有 Boss', () => {
+  it('第 6 关起继续生成关卡：总权重上升、时长固定、段末有 Boss', () => {
     const s6 = stageAt(6, 'endless');
     const s12 = stageAt(12, 'endless');
     expect(stageAt(6).id).toBe(5);
     expect(s6.id).toBe(6);
     expect(s6.sections).toHaveLength(3);
     expect(s12.sections[0].quota).toBeGreaterThan(s6.sections[0].quota);
-    expect(s12.sections[0].spawnIntervalMs).toBeLessThanOrEqual(s6.sections[0].spawnIntervalMs);
+    expect(s12.sections[0].spawnDurationMs).toBe(s6.sections[0].spawnDurationMs);
     for (const stage of [s6, s12]) {
       expect(stage.sections[0].bossId).toBeUndefined();
       expect(stage.sections[2].bossId).toBeTruthy();

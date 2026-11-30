@@ -1,11 +1,5 @@
 import type { RunMode, SectionDef, StageDef } from '../types/game';
-import {
-  ENDLESS_QUOTA_STEP,
-  ENDLESS_SPAWN_FLOOR,
-  ENDLESS_SPAWN_STEP,
-  SECTIONS_PER_STAGE,
-  TOTAL_STAGES,
-} from '../config/gameConfig';
+import { ENDLESS_WEIGHT_BASE, ENDLESS_WEIGHT_GROWTH, SECTIONS_PER_STAGE, SECTION_SPAWN_WINDOW_MS, TOTAL_STAGES } from '../config/gameConfig';
 import { BOSS_ORDER } from './bosses';
 
 const pool = (entries: [string, number][]) => entries.map(([formationId, weight]) => ({ formationId, weight }));
@@ -15,12 +9,12 @@ export const STAGES: StageDef[] = [
     id: 1,
     name: '近地轨道',
     sections: [
-      { quota: 28, spawnIntervalMs: 2600, formationPool: pool([['scout-line5', 4], ['scout-v3', 3], ['scout-column4', 3]]) },
-      { quota: 30, spawnIntervalMs: 2600, formationPool: pool([['scout-line5', 4], ['scout-v3', 3], ['scout-column4', 2]]) },
+      { quota: 50, spawnDurationMs: SECTION_SPAWN_WINDOW_MS, formationPool: pool([['scout-line5', 3], ['scout-v3', 2], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2]]) },
+      { quota: 55, spawnDurationMs: SECTION_SPAWN_WINDOW_MS, formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2]]) },
       {
-        quota: 32,
-        spawnIntervalMs: 2500,
-        formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['scout-column4', 2]]),
+        quota: 60,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
+        formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['scout-column4', 2], ['shard-arc4', 2], ['weaver-fig3', 2]]),
         bossId: 'fortress',
       },
     ],
@@ -30,19 +24,19 @@ export const STAGES: StageDef[] = [
     name: '碎石带',
     sections: [
       {
-        quota: 34,
-        spawnIntervalMs: 2600,
-        formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['interceptor-arc4', 2], ['shard-arc4', 2]]),
+        quota: 110,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
+        formationPool: pool([['scout-line5', 3], ['scout-v3', 3], ['interceptor-arc4', 2], ['shard-arc4', 2], ['ufo-pair', 1]]),
       },
       {
-        quota: 36,
-        spawnIntervalMs: 2500,
-        formationPool: pool([['scout-line5', 2], ['interceptor-arc4', 3], ['scout-column4', 2], ['weaver-fig3', 2]]),
+        quota: 120,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
+        formationPool: pool([['scout-line5', 2], ['interceptor-arc4', 3], ['scout-column4', 2], ['weaver-fig3', 2], ['ufo-pair', 1]]),
       },
       {
-        quota: 38,
-        spawnIntervalMs: 2500,
-        formationPool: pool([['scout-v3', 2], ['interceptor-arc4', 3], ['interceptor-cross6', 1], ['weaver-fig3', 2]]),
+        quota: 130,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
+        formationPool: pool([['scout-v3', 2], ['interceptor-arc4', 3], ['interceptor-cross6', 1], ['weaver-fig3', 2], ['ufo-pair', 1]]),
         bossId: 'cruiser',
       },
     ],
@@ -52,18 +46,18 @@ export const STAGES: StageDef[] = [
     name: '母舰残骸',
     sections: [
       {
-        quota: 40,
-        spawnIntervalMs: 2500,
+        quota: 230,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['scout-line5', 2], ['interceptor-arc4', 2], ['ufo-pair', 2], ['sniper-pair', 1]]),
       },
       {
-        quota: 42,
-        spawnIntervalMs: 2400,
+        quota: 250,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['interceptor-arc4', 2], ['ufo-pair', 2], ['gunner-pair', 2], ['sniper-pair', 2], ['hauler-solo', 1]]),
       },
       {
-        quota: 44,
-        spawnIntervalMs: 2400,
+        quota: 270,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['interceptor-cross6', 1], ['ufo-loop3', 2], ['gunner-pair', 2], ['ufo-pair', 1], ['bomber-pair', 2]]),
         bossId: 'hive',
       },
@@ -74,18 +68,18 @@ export const STAGES: StageDef[] = [
     name: '深空防线',
     sections: [
       {
-        quota: 46,
-        spawnIntervalMs: 2400,
+        quota: 440,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['scout-v3', 2], ['ufo-pair', 2], ['gunner-pair', 2], ['diver-solo', 1], ['bomber-pair', 2], ['orbiter-loop2', 1]]),
       },
       {
-        quota: 48,
-        spawnIntervalMs: 2300,
+        quota: 470,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['interceptor-arc4', 2], ['ufo-loop3', 2], ['gunner-trio', 1], ['diver-pair', 1], ['darter-trio', 2], ['mortar-pair', 1]]),
       },
       {
-        quota: 50,
-        spawnIntervalMs: 2300,
+        quota: 500,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['ufo-loop3', 2], ['gunner-trio', 2], ['diver-pair', 2], ['mixed-assault', 1], ['orbiter-loop2', 2], ['mortar-pair', 2]]),
         bossId: 'fortress',
       },
@@ -96,18 +90,18 @@ export const STAGES: StageDef[] = [
     name: '母巢',
     sections: [
       {
-        quota: 52,
-        spawnIntervalMs: 2300,
+        quota: 620,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['interceptor-cross6', 2], ['ufo-loop3', 2], ['gunner-trio', 2], ['diver-pair', 1], ['warden-pair', 2], ['darter-trio', 1]]),
       },
       {
-        quota: 54,
-        spawnIntervalMs: 2200,
+        quota: 660,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['ufo-loop3', 2], ['gunner-trio', 2], ['mixed-assault', 2], ['mixed-sweep', 1], ['mortar-pair', 2], ['crusher-solo', 1]]),
       },
       {
-        quota: 56,
-        spawnIntervalMs: 2200,
+        quota: 700,
+        spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
         formationPool: pool([['mixed-assault', 2], ['mixed-sweep', 2], ['gunner-trio', 2], ['diver-pair', 2], ['late-mixed', 2], ['warden-pair', 2]]),
         bossId: 'cruiser',
       },
@@ -150,8 +144,8 @@ function endlessStageDef(stage: number): StageDef {
   const sections: SectionDef[] = [];
   for (let i = 0; i < SECTIONS_PER_STAGE; i += 1) {
     sections.push({
-      quota: 56 + ENDLESS_QUOTA_STEP * extra + i * 2,
-      spawnIntervalMs: Math.max(ENDLESS_SPAWN_FLOOR, 2200 - ENDLESS_SPAWN_STEP * extra),
+      quota: Math.round(ENDLESS_WEIGHT_BASE * Math.pow(ENDLESS_WEIGHT_GROWTH, extra)) + i * 10,
+      spawnDurationMs: SECTION_SPAWN_WINDOW_MS,
       formationPool: ENDLESS_POOLS[i] ?? ENDLESS_POOLS[ENDLESS_POOLS.length - 1],
       bossId: i === SECTIONS_PER_STAGE - 1 ? BOSS_ORDER[(stage - 1) % BOSS_ORDER.length] : undefined,
     });

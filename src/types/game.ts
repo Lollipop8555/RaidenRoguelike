@@ -201,8 +201,10 @@ export interface FormationDef {
 }
 
 export interface SectionDef {
+  /** 本段总刷怪权重（编队 cost 之和），刷完才结算本段 */
   quota: number;
-  spawnIntervalMs: number;
+  /** 参考刷怪窗口：quota 在此时长内匀速释放，只决定密度；满员导致的延长不算阶段结束 */
+  spawnDurationMs: number;
   formationPool: { formationId: string; weight: number }[];
   bossId?: BossId;
 }

@@ -2046,3 +2046,23 @@ body {
 .gm-muted {
   color: var(--muted);
 }
+
+.gm-jump,
+.gm-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.gm-jump input {
+  width: 46px;
+  padding: 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(17, 28, 47, 0.9);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}

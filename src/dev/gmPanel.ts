@@ -1,4 +1,4 @@
-import type { WeaponId } from '../types/game';
+import type { RunMode, WeaponId } from '../types/game';
 import { WEAPONS, WEAPON_IDS } from '../data/weapons';
 import { weaponIcon } from '../ui/marks';
 
@@ -7,6 +7,9 @@ export interface GmState {
   weapons: { id: WeaponId; tier: number }[];
   invincible: boolean;
   noBreak: boolean;
+  stage: number;
+  section: number;
+  mode: RunMode;
 }
 
 export interface GmHooks {
@@ -17,6 +20,7 @@ export interface GmHooks {
   addCoins(amount: number): void;
   setInvincible(on: boolean): void;
   setNoBreak(on: boolean): void;
+  jump(stage: number, section: number): void;
 }
 
 let hooks: GmHooks | null = null;
@@ -80,7 +84,20 @@ function render(): void {
       <span>外观/试射阶级</span>
       ${[1, 2, 3, 4].map((n) => `<button data-tier="${n}" class="${n === tier ? 'on' : ''}">${n} 阶</button>`).join('')}
     </div>
-    <div class="gm-tip">${state.active ? '试射 = 清空武器并只装这一把；追加 = 加进空槽（满槽替换最后一格）。' : '先开始一局，GM 的武器修改才会生效。'}</div>
+    <div class="gm-tip">${state.active ? '试射 = 清空武器并只装这一把；追加 = 加进空槽（满槽替换最后一格）。' : '先开始一局，GM 的修改才会生效。'}</div>
+    <div class="gm-jump">
+      <span>跳到</span>
+      <input data-stage type="number" min="1" max="999" value="${state.stage}">
+      <span>关</span>
+      <input data-section type="number" min="1" max="3" value="${state.section}">
+      <span>段</span>
+      <button data-jump>跳转</button>
+      <span class="gm-muted">${state.mode === 'endless' ? '无尽' : '普通'}</span>
+    </div>
+    <div class="gm-presets">
+      ${[5, 10, 20].map((n) => `<button data-preset="${n}">第 ${n} 关</button>`).join('')}
+      <span class="gm-muted">5 关以上自动切无尽内容</span>
+    </div>
     <div class="gm-list">${rows}</div>
     <div class="gm-equip">${equipped}</div>
     <div class="gm-foot">
@@ -115,6 +132,18 @@ function render(): void {
       const next = st.weapons.filter((_, i) => String(i) !== btn.dataset.drop);
       hooks?.clear();
       for (const w of next) hooks?.grant(w.id, w.tier);
+      render();
+    });
+  });
+  root.querySelector<HTMLElement>('[data-jump]')?.addEventListener('click', () => {
+    const stageInput = root?.querySelector<HTMLInputElement>('[data-stage]');
+    const sectionInput = root?.querySelector<HTMLInputElement>('[data-section]');
+    hooks?.jump(Number(stageInput?.value ?? 1), Number(sectionInput?.value ?? 1));
+    render();
+  });
+  root.querySelectorAll<HTMLElement>('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      hooks?.jump(Number(btn.dataset.preset), 1);
       render();
     });
   });

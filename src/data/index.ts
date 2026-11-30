@@ -94,6 +94,7 @@ export function validateData(): string[] {
   for (const stage of STAGES) {
     for (const section of stage.sections) {
       if (section.quota <= 0) errors.push(`配额非法: 第 ${stage.id} 关`);
+      if (section.spawnDurationMs <= 0) errors.push(`段时长非法: 第 ${stage.id} 关`);
       for (const p of section.formationPool) {
         if (!FORMATIONS[p.formationId]) errors.push(`关卡引用不存在的编队: ${stage.id} → ${p.formationId}`);
         if (p.weight <= 0) errors.push(`关卡编队权重非法: ${stage.id}`);
@@ -106,7 +107,7 @@ export function validateData(): string[] {
     const stage = stageAt(stageIndex, 'endless');
     for (const section of stage.sections) {
       if (section.quota <= 0) errors.push(`无尽配额非法: 第 ${stageIndex} 关`);
-      if (section.spawnIntervalMs <= 0) errors.push(`无尽出怪间隔非法: 第 ${stageIndex} 关`);
+      if (section.spawnDurationMs <= 0) errors.push(`无尽段时长非法: 第 ${stageIndex} 关`);
       for (const p of section.formationPool) {
         if (!FORMATIONS[p.formationId]) errors.push(`无尽关卡引用不存在的编队: ${stageIndex} → ${p.formationId}`);
       }
