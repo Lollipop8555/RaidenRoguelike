@@ -12,6 +12,9 @@ export interface ProjectileSpawn {
   radius: number;
   isEnemy: boolean;
   lifeMs?: number;
+  /** 子弹贴图（不同武器不同外观），缺省按敌我使用通用贴图 */
+  texture?: string;
+  tier?: number;
 }
 
 export class Projectile extends Phaser.Physics.Arcade.Image {
@@ -27,7 +30,7 @@ export class Projectile extends Phaser.Physics.Arcade.Image {
   }
 
   spawn(cfg: ProjectileSpawn): void {
-    this.setTexture(cfg.isEnemy ? 'bullet-enemy' : 'bullet-player');
+    this.setTexture(cfg.texture ?? (cfg.isEnemy ? 'bullet-enemy' : 'bullet-player'));
     this.damage = cfg.damage;
     this.pierceLeft = cfg.pierce;
     this.homing = cfg.homing;
@@ -35,7 +38,9 @@ export class Projectile extends Phaser.Physics.Arcade.Image {
     this.lifeMs = cfg.lifeMs ?? 2600;
     this.setActive(true).setVisible(true);
     this.setTint(cfg.color);
-    this.setScale(Math.max(0.6, cfg.radius / 8));
+    // 玩家子弹统一用小号弹体（武器差异交给僚机外观），敌弹保持原尺寸
+    const baseScale = cfg.isEnemy ? Math.max(0.6, cfg.radius / 8) : Math.max(0.4, cfg.radius / 12);
+    this.setScale(baseScale);
     this.setDepth(cfg.isEnemy ? 12 : 14);
 
     const body = this.body as Phaser.Physics.Arcade.Body | null;

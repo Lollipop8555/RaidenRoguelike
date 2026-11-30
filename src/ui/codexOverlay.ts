@@ -35,6 +35,7 @@ const AIM_LABEL: Record<string, string> = {
   orbit: '环绕',
   radial: '环射',
   sweep: '螺旋',
+  shield: '护盾',
 };
 
 const ENEMY_TAG: Record<EnemyId, string> = {
@@ -114,12 +115,22 @@ function weaponsPane(): string {
     .map((id) => {
       const def = WEAPONS[id];
       const copy = WEAPON_CODEX[id];
-      return textCard(
-        `<span class="codex-glyph c-mechanic">${weaponIcon(id, 26)}</span>`,
-        def.name,
-        [AIM_LABEL[def.aim] ?? '前向'],
-        copy,
-      );
+      const tiers = [1, 2, 3, 4]
+        .map(
+          (tier) =>
+            `<span class="codex-tier ${tier === 4 ? 'on' : ''}">
+              <span class="codex-tier-art">${weaponIcon(id, 22, tier)}</span>
+              <small>${tier} 阶</small>
+            </span>`,
+        )
+        .join('');
+      return `<div class="codex-card codex-weapon">
+        <div class="codex-info">
+          <div class="codex-title"><b>${def.name}</b><span class="codex-tag">${AIM_LABEL[def.aim] ?? '前向'}</span></div>
+          <div class="codex-tiers">${tiers}</div>
+          ${bodyHtml(copy)}
+        </div>
+      </div>`;
     })
     .join('');
   return `<div class="codex-grid">${cards}</div>`;

@@ -3,6 +3,7 @@ import { assertData } from '../data';
 import { BOSSES, BOSS_ORDER } from '../data/bosses';
 import { ART_SCALE } from '../config/gameConfig';
 import { ENEMIES, ENEMY_IDS } from '../data/enemies';
+import { WEAPON_IDS } from '../data/weapons';
 
 type Pt = [number, number];
 
@@ -662,6 +663,217 @@ export class BootScene extends Phaser.Scene {
       poly([[7, 2.5], [11.5, 7], [7, 11.5], [2.5, 7]], 0xff8f8f);
       circle(7, 7, 2, 0xffe0e0, 0.95);
       g.generateTexture('bullet-enemy', 14, 14);
+    }
+
+    // ---------------- 各武器子弹 + 机载模块（白色，由代码染色；UI 图标也用这套贴图） ----------------
+    // 每个阶级单独出图：越大越亮、带光晕与侧翼，用“本身更威猛”表达段位。
+    const drawBulletShape = (id: string): void => {
+      switch (id) {
+        case 'vulcan':
+          poly([[10, 1], [14, 7], [12, 19], [8, 19], [6, 7]], 0xffffff);
+          poly([[10, 4], [12, 9], [10, 16], [8, 9]], 0xcfefff);
+          break;
+        case 'spread':
+          circle(10, 10, 6, 0xffffff);
+          circle(10, 8, 2.4, 0xbfe8ff);
+          break;
+        case 'laser':
+          roundRect(8, 0, 4, 20, 2, 0xffffff);
+          roundRect(9, 3, 2, 14, 1, 0xbfe8ff);
+          break;
+        case 'homing':
+          poly([[10, 1], [14, 8], [13, 17], [7, 17], [6, 8]], 0xffffff);
+          poly([[6, 13], [2, 19], [6, 18]], 0xd8e8ff);
+          poly([[14, 13], [18, 19], [14, 18]], 0xd8e8ff);
+          circle(10, 8, 2, 0x9fe8ff);
+          break;
+        case 'orbit':
+          circle(10, 10, 7, 0xffffff, 0.35);
+          circle(10, 10, 5.6, 0xffffff);
+          circle(10, 10, 2.6, 0xbfe8ff);
+          break;
+        case 'gatling':
+          poly([[10, 3], [12.4, 10], [11, 18], [9, 18], [7.6, 10]], 0xffffff);
+          poly([[10, 6], [11, 11], [10, 15], [9, 11]], 0xcfefff);
+          break;
+        case 'rail':
+          roundRect(9, 0, 2.4, 20, 1.2, 0xffffff);
+          roundRect(5.6, 4, 2, 13, 1, 0xd8e8ff);
+          roundRect(12.4, 4, 2, 13, 1, 0xd8e8ff);
+          break;
+        case 'missile':
+          poly([[10, 1], [13.4, 6], [13, 17], [7, 17], [6.6, 6]], 0xffffff);
+          poly([[6.6, 12], [3, 17], [6.4, 16]], 0xd8e8ff);
+          poly([[13.4, 12], [17, 17], [13.6, 16]], 0xd8e8ff);
+          circle(10, 7, 1.8, 0x9fe8ff);
+          break;
+        case 'nova':
+          poly([[10, 0], [16, 10], [10, 20], [4, 10]], 0xffffff);
+          poly([[10, 4], [13.4, 10], [10, 16], [6.6, 10]], 0xbfe8ff);
+          break;
+        case 'helix':
+          poly([[10, 1], [14.4, 6], [10, 11], [5.6, 6]], 0xffffff);
+          poly([[10, 9], [14.4, 14], [10, 19], [5.6, 14]], 0xffffff);
+          poly([[10, 4], [12.2, 6], [10, 8.4], [7.8, 6]], 0xd8e8ff);
+          poly([[10, 12], [12.2, 14], [10, 16.4], [7.8, 14]], 0xd8e8ff);
+          circle(10, 10, 1.6, 0x9fe8ff);
+          break;
+        case 'sentinel':
+          circle(10, 10, 5.4, 0xffffff);
+          roundRect(9, 2, 2, 16, 1, 0xd8e8ff);
+          roundRect(2, 9, 16, 2, 1, 0xd8e8ff);
+          circle(10, 10, 1.8, 0x9fe8ff);
+          break;
+        case 'aegis':
+          circle(10, 10, 8.4, 0xffffff, 0.28);
+          poly([[10, 3], [16, 7], [16, 13], [10, 17], [4, 13], [4, 7]], 0xffffff, 0.9);
+          poly([[10, 6], [13, 8.5], [13, 11.5], [10, 14], [7, 11.5], [7, 8.5]], 0xd8f0ff);
+          circle(10, 10, 2.2, 0xffffff);
+          break;
+        default:
+          circle(10, 10, 5, 0xffffff);
+          break;
+      }
+    };
+
+    // 机载模块：非环绕武器会挂在机体周围
+    const drawMountShape = (id: string): void => {
+      const mirror = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [24 - x, y]);
+      const wings = (l: Pt[]): void => {
+        poly(l, 0xd8e8ff, 0.95);
+        outline(l, 0x8fa8c8, 0.45, 0.6);
+        poly(mirror(l), 0xd8e8ff, 0.95);
+        outline(mirror(l), 0x8fa8c8, 0.45, 0.6);
+      };
+      const flame = (): void => poly([[10.5, 19], [12, 23.6], [13.5, 19]], 0xcfefff, 0.85);
+      const fuselage = (): void => {
+        const body: Pt[] = [[12, 1], [14.5, 7], [13.8, 13], [14.2, 18], [12, 21], [9.8, 18], [10.2, 13], [9.5, 7]];
+        poly(body, 0xffffff);
+        outline(body, 0x8fa8c8, 0.5, 0.75);
+        poly([[9.5, 8], [6.6, 6], [9.2, 11]], 0xd8e8ff, 0.95);
+        poly([[14.5, 8], [17.4, 6], [14.8, 11]], 0xd8e8ff, 0.95);
+        poly([[10, 18], [6.2, 22], [9.4, 20]], 0xd8e8ff, 0.95);
+        poly([[14, 18], [17.8, 22], [14.6, 20]], 0xd8e8ff, 0.95);
+        roundRect(10.9, 11, 0.7, 5.5, 0.35, 0x8fa8c8);
+        roundRect(12.4, 11, 0.7, 5.5, 0.35, 0x8fa8c8);
+        poly([[12, 5], [13.6, 9], [12, 11], [10.4, 9]], 0xd8f0ff, 0.95);
+        circle(12, 8, 1.2, 0xffffff);
+      };
+      switch (id) {
+        case 'vulcan':
+          flame();
+          wings([[9, 10], [2.5, 16], [4.5, 18], [9, 15]]);
+          fuselage();
+          roundRect(9.4, 3, 1.4, 9, 0.7, 0xffffff);
+          roundRect(13.2, 3, 1.4, 9, 0.7, 0xffffff);
+          break;
+        case 'spread':
+          flame();
+          wings([[9, 9.5], [1.5, 14], [3, 17], [9, 14]]);
+          fuselage();
+          roundRect(2.6, 14.5, 1.6, 5, 0.8, 0xffffff);
+          roundRect(19.8, 14.5, 1.6, 5, 0.8, 0xffffff);
+          roundRect(5.4, 16, 1.6, 4, 0.8, 0xffffff);
+          roundRect(17, 16, 1.6, 4, 0.8, 0xffffff);
+          break;
+        case 'laser':
+          flame();
+          wings([[9, 9], [2.5, 4], [4, 7.5], [9, 12]]);
+          fuselage();
+          roundRect(11.4, 0, 1.2, 10, 0.6, 0xffffff);
+          break;
+        case 'homing':
+          flame();
+          wings([[9, 9.5], [2, 13], [3.5, 16], [9, 14]]);
+          fuselage();
+          roundRect(2.4, 14, 2, 6, 1, 0xffffff);
+          roundRect(19.6, 14, 2, 6, 1, 0xffffff);
+          break;
+        case 'gatling':
+          flame();
+          wings([[9, 9.5], [2.5, 15], [4, 17.5], [9, 14]]);
+          fuselage();
+          for (const x of [10.1, 11.3, 12.5]) roundRect(x, 3, 1, 9, 0.5, 0xffffff);
+          break;
+        case 'rail':
+          flame();
+          wings([[9, 10], [3, 15], [4.5, 17], [9, 14]]);
+          fuselage();
+          roundRect(11.1, 0, 1.8, 11, 0.9, 0xffffff);
+          break;
+        case 'missile':
+          flame();
+          wings([[9, 9.5], [1.5, 13], [2.5, 16.5], [9, 14]]);
+          fuselage();
+          for (const x of [2.4, 4.8, 17.4, 19.8]) roundRect(x, 14, 1.8, 5.6, 0.9, 0xffffff);
+          break;
+        case 'nova':
+          flame();
+          circle(12, 12, 7.2, 0xffffff, 0.18);
+          wings([[9, 9], [2.5, 3], [4, 6.5], [9, 12]]);
+          fuselage();
+          break;
+        case 'helix':
+          flame();
+          wings([[9, 10], [2, 5], [3.5, 8], [9, 13]]);
+          fuselage();
+          roundRect(3, 13, 1.4, 4, 0.7, 0xffffff);
+          roundRect(19.6, 13, 1.4, 4, 0.7, 0xffffff);
+          break;
+        case 'orbit':
+          flame();
+          circle(12, 12, 7, 0xffffff, 0.28);
+          wings([[8, 12], [2, 14], [3, 16.5], [8, 14.5]]);
+          circle(12, 12, 4.6, 0xffffff);
+          poly([[12, 5], [13.4, 9], [12, 11], [10.6, 9]], 0xd8f0ff, 0.9);
+          circle(12, 8, 1.1, 0xffffff);
+          break;
+        case 'sentinel':
+          poly([[12, 4], [14.5, 11], [12, 18], [9.5, 11]], 0xffffff);
+          roundRect(11.4, 8, 1.2, 8, 0.6, 0xffffff);
+          circle(12, 3.2, 2.6, 0xffffff);
+          circle(4.4, 17, 2.6, 0xffffff);
+          circle(19.6, 17, 2.6, 0xffffff);
+          circle(12, 9, 2.2, 0xd8f0ff);
+          poly([[12, 16], [12.8, 19.5], [11.2, 19.5]], 0xcfefff, 0.85);
+          break;
+        case 'aegis':
+          flame();
+          wings([[9, 10], [2.5, 16], [4.5, 18], [9, 15]]);
+          fuselage();
+          poly([[12, 1], [16, 4.5], [16, 10], [12, 13], [8, 10], [8, 4.5]], 0xffffff, 0.4);
+          break;
+        default:
+          fuselage();
+          break;
+      }
+    };
+
+    for (const id of WEAPON_IDS) {
+      for (let tier = 1; tier <= 4; tier += 1) {
+        g.clear();
+        const grow = 1 + 0.12 * (tier - 1);
+        if (tier >= 2) {
+          poly([[6, 14], [2, 20], [7, 18]], 0xffffff, 0.35);
+          poly([[14, 14], [18, 20], [13, 18]], 0xffffff, 0.35);
+        }
+        if (tier >= 3) circle(10, 10, 9.6, 0xffffff, 0.1 + 0.04 * tier);
+        drawBulletShape(id);
+        g.setScale(grow);
+        g.generateTexture(`bullet-${id}-${tier}`, Math.round(20 * grow), Math.round(20 * grow));
+        g.setScale(1);
+      }
+
+      for (let tier = 1; tier <= 4; tier += 1) {
+        g.clear();
+        const grow = 1 + 0.09 * (tier - 1);
+        if (tier >= 3) circle(12, 12, 11.2, 0xffffff, 0.16);
+        if (tier >= 4) circle(12, 12, 11.9, 0xffffff, 0.08);
+        drawMountShape(id);
+        g.setScale(grow);
+        g.generateTexture(`mount-${id}-${tier}`, Math.round(24 * grow), Math.round(24 * grow));
+        g.setScale(1);
+      }
     }
 
     // ---------------- 掉落与箱子 ----------------

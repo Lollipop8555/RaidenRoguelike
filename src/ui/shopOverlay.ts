@@ -4,7 +4,7 @@ import { WEAPONS } from '../data/weapons';
 import { rerollCost, sellPriceOf, weaponPriceOf } from '../systems/ShopSystem';
 import { statsMarkup } from './panels';
 import { el } from './dom';
-import { itemIcon, rarityGem, tierPips, weaponIcon } from './marks';
+import { itemIcon, rarityGem, weaponIcon } from './marks';
 import { hidePopover, showPopover } from './popover';
 
 export interface ShopHandlers {
@@ -28,6 +28,7 @@ const AIM_LABEL: Record<string, string> = {
   orbit: '环绕',
   radial: '环射',
   sweep: '螺旋',
+  shield: '护盾',
 };
 
 const LOCK_ICON = `<svg viewBox="0 0 16 18" width="12" height="14" aria-hidden="true">
@@ -48,6 +49,16 @@ function ensureRoot(): HTMLElement {
 
 function weaponBody(id: WeaponId, tier: number, run: RunState): string {
   const def = WEAPONS[id];
+  if (def.aim === 'shield') {
+    return `<div class="pop-title">${weaponIcon(id, 20, tier)}<span>${def.name}</span></div>
+      <div class="pop-stats">
+        <div><span>护盾面</span><b>${def.projectiles}</b></div>
+        <div><span>单面耐久</span><b>${tier}</b></div>
+        <div><span>撞击伤害</span><b>${Math.round(def.damage * tier)}</b></div>
+        <div><span>恢复</span><b>每段</b></div>
+      </div>
+      <div class="pop-desc">环绕机体拦截敌弹与敌机，破碎后本段不再恢复</div>`;
+  }
   const dmg = def.damage * Math.pow(1.6, tier - 1);
   const cd = def.cooldownMs * Math.pow(0.9, tier - 1);
   const dps = (dmg * def.projectiles) / (cd / 1000);
@@ -61,7 +72,7 @@ function weaponBody(id: WeaponId, tier: number, run: RunState): string {
     .filter(Boolean)
     .join(' · ');
 
-  return `<div class="pop-title"><span>${def.name}</span>${tierPips(tier)}</div>
+  return `<div class="pop-title">${weaponIcon(id, 20, tier)}<span>${def.name}</span></div>
     <div class="pop-stats">
       <div><span>伤害</span><b>${dmgText}</b></div>
       <div><span>冷却</span><b>${(cd / 1000).toFixed(2)}s</b></div>
@@ -166,9 +177,11 @@ function cardsHtml(run: RunState): string {
           ? slot.tier >= 4
             ? '已满阶'
             : `合成 → 阶 ${slot.tier + 1}`
-          : [AIM_LABEL[def?.aim ?? 'forward'], def && def.projectiles > 1 ? `${def.projectiles} 弹` : '']
-              .filter(Boolean)
-              .join(' · ')
+          : def?.aim === 'shield'
+            ? '环绕拦截 · 每段恢复'
+            : [AIM_LABEL[def?.aim ?? 'forward'], def && def.projectiles > 1 ? `${def.projectiles} 弹` : '']
+                .filter(Boolean)
+                .join(' · ')
         : (ITEMS[slot.id]?.desc ?? '');
       const cls = ['slot-card', `r-${rarity}`, slot.locked && !slot.sold ? 'locked' : '', slot.sold ? 'sold' : '']
         .filter(Boolean)
@@ -181,8 +194,9 @@ function cardsHtml(run: RunState): string {
             : `<button class="lock ${slot.locked ? 'on' : ''}" data-lock="${i}" aria-label="${slot.locked ? '解锁' : '锁定'}">${LOCK_ICON}</button>`
         }
         <div class="slot-head">
+          ${isWeapon ? `<span class="slot-icon">${weaponIcon(slot.id as WeaponId, 22, slot.tier)}</span>` : ''}
           <span class="slot-name">${name ?? slot.id}</span>
-          ${isWeapon ? tierPips(slot.tier) : rarityGem(itemRarity)}
+          ${isWeapon ? '' : rarityGem(itemRarity)}
         </div>
         <div class="slot-meta">${meta}</div>
         <div class="slot-foot">
@@ -199,9 +213,8 @@ function ownedWeaponsHtml(run: RunState): string {
   const tiles = run.weapons
     .map(
       (w, i) => `<button class="wslot" data-own-weapon="${i}">
-        <span class="wicon">${weaponIcon(w.id, 24)}</span>
+        <span class="wicon">${weaponIcon(w.id, 24, w.tier)}</span>
         <span class="wname">${WEAPONS[w.id].name}</span>
-        ${tierPips(w.tier)}
       </button>`,
     )
     .join('');

@@ -107,6 +107,13 @@ export const WEAPON_CODEX: Record<WeaponId, CodexCopy> = {
     lead: '三座环绕炮台。',
     lines: ['轨道上同时存在三个浮游炮。', '比浮游炮更重、更慢，适合持续贴身输出。'],
   },
+  aegis: {
+    lead: '环绕机体的拦截护盾。',
+    lines: [
+      '两个护盾卫星绕机体旋转，能拦下敌弹、撞击敌机。',
+      '每面护盾的耐久等于武器阶级，破碎后本段不再恢复，下一段开始重新充能。',
+    ],
+  },
 };
 
 export const ENEMY_CODEX: Record<EnemyId, CodexCopy> = {

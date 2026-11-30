@@ -4,8 +4,7 @@ import { ITEMS } from '../data/items';
 import { WEAPONS } from '../data/weapons';
 import { layout } from './layout';
 import { clear, el, fmt, pct } from './dom';
-import { itemIcon, tierPips, weaponIcon } from './marks';
-
+import { itemIcon, weaponIcon } from './marks';
 const STAT_ROWS: { key: keyof EffectiveStats; label: string; kind: 'int' | 'pct' | 'num' }[] = [
   { key: 'maxHp', label: '生命上限', kind: 'int' },
   { key: 'moveSpeed', label: '移速', kind: 'int' },
@@ -35,8 +34,8 @@ export function weaponsMarkup(run: RunState): string {
   const tiles = run.weapons
     .map((w) => {
       const def = WEAPONS[w.id];
-      return `<div class="wslot"><span class="wicon">${weaponIcon(w.id, 24)}</span>
-        <span class="wname">${def.name}</span>${tierPips(w.tier)}</div>`;
+      return `<div class="wslot"><span class="wicon">${weaponIcon(w.id, 24, w.tier)}</span>
+        <span class="wname">${def.name}</span></div>`;
     })
     .join('');
   const empty = Array.from({ length: Math.max(0, 6 - run.weapons.length) }, () => '<div class="wslot empty"></div>').join('');

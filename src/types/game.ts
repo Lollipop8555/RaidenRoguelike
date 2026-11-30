@@ -22,7 +22,8 @@ export type WeaponId =
   | 'missile'
   | 'nova'
   | 'helix'
-  | 'sentinel';
+  | 'sentinel'
+  | 'aegis';
 export type EnemyId =
   | 'scout'
   | 'interceptor'
@@ -42,7 +43,7 @@ export type EnemyId =
 export type BossId = 'fortress' | 'cruiser' | 'hive' | 'bastion' | 'scythe' | 'monolith' | 'reactor';
 export type ItemCategory = 'stat' | 'mechanic' | 'econ' | 'curse';
 export type Rarity = 'common' | 'rare' | 'epic';
-export type AimMode = 'forward' | 'track' | 'orbit' | 'radial' | 'sweep';
+export type AimMode = 'forward' | 'track' | 'orbit' | 'radial' | 'sweep' | 'shield';
 export type CrateKind = 'supply' | 'upgrade' | 'weapon' | 'cursed';
 export type EffectKind = 'event' | 'tick' | 'dynamic' | 'weaponMod';
 export type AttackKind = 'aimed' | 'spread' | 'ring' | 'burst' | 'laser' | 'wall';

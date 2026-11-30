@@ -14,6 +14,8 @@ export interface BulletRequest {
   homing: boolean;
   color: number;
   radius: number;
+  texture: string;
+  tier: number;
 }
 
 export interface WeaponCtx {
@@ -39,9 +41,13 @@ interface Channel {
   color: number;
   cd: number;
   orbitPhase: number;
+  tier: number;
+  texture: string;
+  podTexture: string;
 }
 
 const ORBIT_RADIUS = 72;
+const SHIELD_RADIUS = 74;
 const MUZZLE_OFFSET = 20;
 
 function mainChannel(ship: ShipDef): Channel {
@@ -60,16 +66,25 @@ function mainChannel(ship: ShipDef): Channel {
     color: m.color,
     cd: 300,
     orbitPhase: 0,
+    tier: 1,
+    texture: 'bullet-player',
+    podTexture: '',
   };
 }
 
 export class WeaponSystem {
   private channels: Channel[] = [];
   private ship: ShipDef;
+  /** 与 run.weapons 对齐：true 表示该武器本段已损坏，停止开火 */
+  private broken: boolean[] = [];
 
   constructor(ship: ShipDef) {
     this.ship = ship;
     this.channels = [mainChannel(ship)];
+  }
+
+  setBroken(states: boolean[]): void {
+    this.broken = states.slice();
   }
 
   sync(run: RunState): void {
@@ -93,14 +108,17 @@ export class WeaponSystem {
         color: def.color,
         cd: 120,
         orbitPhase: 0,
+        tier: inst.tier,
+        texture: 'bullet-player',
+        podTexture: `mount-${def.id}-${inst.tier}`,
       });
     }
     this.channels = next;
   }
 
   /** 浮游炮的真实环绕位置（与开火完全同一套角度/半径）。 */
-  getOrbitPods(px: number, py: number): { x: number; y: number; color: number }[] {
-    const out: { x: number; y: number; color: number }[] = [];
+  getOrbitPods(px: number, py: number): { x: number; y: number; angle: number; color: number; tier: number; texture: string }[] {
+    const out: { x: number; y: number; angle: number; color: number; tier: number; texture: string }[] = [];
     for (const ch of this.channels) {
       if (ch.aim !== 'orbit') continue;
       const total = Math.max(1, ch.projectiles);
@@ -109,7 +127,30 @@ export class WeaponSystem {
         out.push({
           x: px + Math.cos(a) * ORBIT_RADIUS,
           y: py + Math.sin(a) * ORBIT_RADIUS,
+          angle: a,
           color: ch.color,
+          tier: ch.tier,
+          texture: ch.podTexture,
+        });
+      }
+    }
+    return out;
+  }
+
+  /** 护盾卫星的环绕位置（不参与开火，由场景处理碰撞与破碎）。 */
+  getShieldPods(px: number, py: number): { x: number; y: number; angle: number; color: number; tier: number }[] {
+    const out: { x: number; y: number; angle: number; color: number; tier: number }[] = [];
+    for (const ch of this.channels) {
+      if (ch.aim !== 'shield') continue;
+      const total = Math.max(1, ch.projectiles);
+      for (let i = 0; i < total; i += 1) {
+        const a = ch.orbitPhase + (i * Math.PI * 2) / total;
+        out.push({
+          x: px + Math.cos(a) * SHIELD_RADIUS,
+          y: py + Math.sin(a) * SHIELD_RADIUS,
+          angle: a,
+          color: ch.color,
+          tier: ch.tier,
         });
       }
     }
@@ -120,9 +161,13 @@ export class WeaponSystem {
     let shots = 0;
     const stageMul = Math.pow(1.25, Math.max(0, ctx.stageIndex - 1));
 
-    for (const ch of this.channels) {
+    for (let ci = 0; ci < this.channels.length; ci += 1) {
+      const ch = this.channels[ci];
       ch.cd -= dtMs;
       ch.orbitPhase += dtMs * 0.0016;
+
+      if (ci > 0 && this.broken[ci - 1]) continue;
+      if (ch.aim === 'shield') continue;
 
       if (ch.aim === 'orbit') {
         const total = Math.max(1, ch.projectiles);
@@ -142,6 +187,8 @@ export class WeaponSystem {
             homing: false,
             color: ch.color,
             radius: 7,
+            texture: ch.texture,
+            tier: ch.tier,
           });
           shots += 1;
         }
@@ -163,6 +210,8 @@ export class WeaponSystem {
           homing: ch.aim === 'track',
           color: ch.color,
           radius: 6,
+          texture: ch.texture,
+          tier: ch.tier,
         });
         shots += 1;
       }

@@ -70,7 +70,8 @@ import { closeHome, closePanels, openHome } from '../ui/homeOverlay';
 import { closeCodex, openCodex, type CodexPreviews } from '../ui/codexOverlay';
 import { layout, type LayoutInfo } from '../ui/layout';
 import { toast } from '../ui/dom';
-import { WEAPONS } from '../data/weapons';
+import { setWeaponArt, weaponIcon } from '../ui/marks';
+import { WEAPON_IDS, WEAPONS } from '../data/weapons';
 import { audio } from '../systems/AudioSystem';
 
 type Phase = 'select' | 'battle' | 'shop' | 'result';
@@ -104,7 +105,21 @@ export class BattleScene extends Phaser.Scene {
   private stars!: Phaser.GameObjects.TileSprite;
   private pods: Phaser.GameObjects.Image[] = [];
   private orbs: Phaser.GameObjects.Image[] = [];
+  private shields: Phaser.GameObjects.Image[] = [];
   private motes: Phaser.GameObjects.Image[] = [];
+  private podWeapon: number[] = [];
+  private podPos: { x: number; y: number }[] = [];
+  private playerVelX = 0;
+  private prevPlayerX = 0;
+  private orbWeapon: number[] = [];
+  private shieldWeapon: number[] = [];
+  private shieldHits: number[] = [];
+  private shieldMax: number[] = [];
+  private shieldShape = '';
+  private brokenWeapons: boolean[] = [];
+  private gmInvincible = false;
+  private gmNoBreak = false;
+  private gm: typeof import('../dev/gmPanel') | null = null;
   private shieldRing!: Phaser.GameObjects.Image;
   private attachTime = 0;
   private wallCdX = 0;
@@ -151,6 +166,7 @@ export class BattleScene extends Phaser.Scene {
     this.stars = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'bg-stars').setOrigin(0, 0).setDepth(-10);
     this.player = new Player(this);
     this.player.configure('ship-dart', PLAYER_HITBOX);
+    this.resetPlayerMotion();
     this.player.setVisible(false);
 
     this.hud = createHud();
@@ -170,6 +186,15 @@ export class BattleScene extends Phaser.Scene {
     this.shieldRing = this.add.image(-200, -200, 'attach-shield').setDepth(17).setVisible(false);
     this.pods = [];
     this.orbs = [];
+    this.shields = [];
+    this.podWeapon = [];
+    this.podPos = [];
+    this.orbWeapon = [];
+    this.shieldWeapon = [];
+    this.shieldHits = [];
+    this.shieldMax = [];
+    this.shieldShape = '';
+    this.brokenWeapons = [];
     this.motes = [];
     this.attachTime = 0;
 
@@ -194,6 +219,39 @@ export class BattleScene extends Phaser.Scene {
     this.effectApi = this.buildHookApi();
     this.setupInput();
     this.setupCollisions();
+    this.buildWeaponArt();
+
+    if (import.meta.env.DEV) {
+      void import('../dev/gmPanel').then((mod) => {
+        this.gm = mod;
+        mod.mount({
+          state: () => ({
+            active: Boolean(this.run),
+            weapons: this.run ? this.run.weapons.map((w) => ({ id: w.id, tier: w.tier })) : [],
+            invincible: this.gmInvincible,
+            noBreak: this.gmNoBreak,
+          }),
+          grant: (id, tier) => this.gmEquip(id, tier, false),
+          trial: (id, tier) => this.gmEquip(id, tier, true),
+          clear: () => {
+            if (!this.run) return;
+            this.run.weapons = [];
+            this.afterGmWeapons();
+          },
+          addCoins: (amount) => {
+            if (!this.run) return;
+            addCoins(this.run, amount);
+            this.updateHud();
+          },
+          setInvincible: (on) => {
+            this.gmInvincible = on;
+          },
+          setNoBreak: (on) => {
+            this.gmNoBreak = on;
+          },
+        });
+      });
+    }
 
     layout.onChange((info) => this.onLayout(info));
 
@@ -240,6 +298,7 @@ export class BattleScene extends Phaser.Scene {
 
     const ship = shipOf(this.run);
     this.player.configure(`ship-${shipId}`, PLAYER_HITBOX);
+    this.resetPlayerMotion();
     this.player.setInvulnerable(ship.invulnMs);
     this.player.setVisible(true);
 
@@ -252,6 +311,11 @@ export class BattleScene extends Phaser.Scene {
     this.run.sectionIndex = section;
     this.run.shop = null;
     this.sectionK = sectionIndexOf(stage, section);
+
+    // 新的一段：所有武器恢复，护盾重新充能，僚机回到编队位
+    this.brokenWeapons = this.run.weapons.map(() => false);
+    this.weapons.setBroken(this.brokenWeapons);
+    this.podPos = [];
 
     const stageDef = stageAt(stage, this.run.mode);
     const sectionDef = stageDef.sections[section - 1];
@@ -269,6 +333,8 @@ export class BattleScene extends Phaser.Scene {
     this.input.enabled = true;
     this.updateHud();
     this.renderPanels();
+    this.shieldHits = this.shieldMax.slice();
+    this.renderLoadout();
   }
 
   private endSection(): void {
@@ -499,6 +565,7 @@ export class BattleScene extends Phaser.Scene {
     this.stars.setVisible(!this.reducedMotion);
 
     this.player.configure(`ship-${saved.shipId}`, PLAYER_HITBOX);
+    this.resetPlayerMotion();
     this.player.setVisible(true);
     this.weapons.sync(saved);
 
@@ -548,6 +615,37 @@ export class BattleScene extends Phaser.Scene {
     const bosses: CodexPreviews['bosses'] = {};
     for (const id of BOSS_ORDER) bosses[id] = this.texturePreview(`boss-${id}`);
     return { ships, enemies, bosses };
+  }
+
+  /** 用实战机载/环绕模块贴图生成武器图标（不是子弹），商店 / 图鉴 / 战况与画面同源。 */
+  private buildWeaponArt(): void {
+    const art: Record<string, string> = {};
+    for (const id of WEAPON_IDS) {
+      for (let tier = 1; tier <= 4; tier += 1) {
+        const key = `mount-${id}-${tier}`;
+        if (!this.textures.exists(key)) continue;
+        const source = this.textures.get(key).getSourceImage() as HTMLCanvasElement | HTMLImageElement | null;
+        if (!source || !source.width || !source.height) continue;
+        const size = 64;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) continue;
+        // 所有阶级共用同一像素比例，让高阶模块在 UI 里也确实更大
+        const scale = 52 / (24 * 1.27);
+        const w = source.width * scale;
+        const h = source.height * scale;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(source, (size - w) / 2, (size - h) / 2, w, h);
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.fillStyle = `#${WEAPONS[id].color.toString(16).padStart(6, '0')}`;
+        ctx.fillRect(0, 0, size, size);
+        art[`${id}:${tier}`] = canvas.toDataURL('image/png');
+      }
+    }
+    setWeaponArt(art);
   }
 
   private writeSaveSafe(): void {
@@ -805,6 +903,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private hitPlayer(damage: number): void {
+    if (this.gmInvincible) return;
     if (this.player.invulnMs > 0 || this.phase !== 'battle') return;
 
     const total = damage + damageTakenBonus(this.run);
@@ -1035,7 +1134,32 @@ export class BattleScene extends Phaser.Scene {
     if (!res.added) return false;
     this.run.weapons = res.weapons;
     this.weapons.sync(this.run);
+    this.renderPanels();
     return true;
+  }
+
+  // ---------------------------------------------------------------- GM（仅开发环境）
+
+  private gmEquip(id: WeaponId, tier: number, replaceAll: boolean): void {
+    if (!this.run) return;
+    if (replaceAll) this.run.weapons = [];
+    const res = tryMerge(this.run.weapons, { id, tier });
+    if (res.added) this.run.weapons = res.weapons;
+    else if (this.run.weapons.length > 0) this.run.weapons[this.run.weapons.length - 1] = { id, tier };
+    else this.run.weapons = [{ id, tier }];
+    this.afterGmWeapons();
+  }
+
+  private afterGmWeapons(): void {
+    if (!this.run) return;
+    this.weapons.sync(this.run);
+    this.stats = effectiveStats(this.run);
+    this.brokenWeapons = this.run.weapons.map(() => false);
+    this.weapons.setBroken(this.brokenWeapons);
+    this.renderPanels();
+    this.shieldHits = this.shieldMax.slice();
+    this.updateHud();
+    if (this.phase === 'shop' && this.run.shop) refreshShop(this.run, this.stats);
   }
 
   // ---------------------------------------------------------------- 主循环
@@ -1053,6 +1177,7 @@ export class BattleScene extends Phaser.Scene {
     this.updateEnemies(dt);
     this.updateBoss(dt);
     this.updateProjectiles(dt);
+    this.updateWeaponCollisions();
     this.updatePickups(dt);
     this.updateCrates(dt);
     this.updateStage(dt);
@@ -1084,6 +1209,23 @@ export class BattleScene extends Phaser.Scene {
       const step = this.stats.moveSpeed * (dt / 1000);
       this.movePlayer((dx / len) * step, (dy / len) * step);
     }
+
+    // 记录主机横向速度（用于侧倾与僚机跟随），并按横向速度压弯
+    const ms = Math.max(dt, 1);
+    const vx = ((this.player.x - this.prevPlayerX) / ms) * 1000;
+    const k = 1 - Math.exp(-ms / 70);
+    this.playerVelX += (vx - this.playerVelX) * k;
+    this.prevPlayerX = this.player.x;
+
+    const tilt = Phaser.Math.Clamp(this.playerVelX * 0.00045, -0.18, 0.18);
+    this.player.rotation = Phaser.Math.Linear(this.player.rotation, tilt, 0.2);
+  }
+
+  private resetPlayerMotion(): void {
+    if (!this.player) return;
+    this.player.setRotation(0);
+    this.prevPlayerX = this.player.x;
+    this.playerVelX = 0;
   }
 
   private tickItemEffects(dt: number): void {
@@ -1108,6 +1250,8 @@ export class BattleScene extends Phaser.Scene {
           homing: false,
           color: 0xc9a2ff,
           radius: 6,
+          texture: 'bullet-player',
+          tier: 1,
         });
       }
     } else {
@@ -1382,6 +1526,8 @@ export class BattleScene extends Phaser.Scene {
           homing: false,
           color: 0xffe6a3,
           radius: 5,
+          texture: 'bullet-player',
+          tier: 1,
         });
       },
       spawnDrone: (lifeMs, damage, cdShot) => {
@@ -1450,12 +1596,52 @@ export class BattleScene extends Phaser.Scene {
 
   private syncAttachments(): void {
     if (!this.run) return;
-    const nonOrbit = this.run.weapons.filter((w) => w.id !== 'orbit');
-    this.ensureAttach(this.pods, 'attach-pod', nonOrbit.length, 18);
-    nonOrbit.forEach((w, i) => this.pods[i].setTint(WEAPONS[w.id].color));
+    const weapons = this.run.weapons;
 
-    const orbitCount = this.run.weapons.filter((w) => w.id === 'orbit').length;
-    this.ensureAttach(this.orbs, 'attach-orb', orbitCount * 2, 18);
+    // 武器与损坏状态按槽位对齐；换武器时尽量保留原状态，下一段开始统一修复
+    this.brokenWeapons = weapons.map((_, i) => this.brokenWeapons[i] ?? false);
+    this.weapons.setBroken(this.brokenWeapons);
+
+    const fixed = weapons.map((w, i) => ({ w, i })).filter(({ w }) => {
+      const aim = WEAPONS[w.id].aim;
+      return aim !== 'orbit' && aim !== 'shield';
+    });
+    this.ensureAttach(this.pods, 'mount-vulcan-1', fixed.length, 18);
+    this.podWeapon = fixed.map(({ i }) => i);
+    fixed.forEach(({ w }, i) => {
+      this.pods[i].setTexture(`mount-${w.id}-${w.tier}`).setTint(WEAPONS[w.id].color).setScale(0.9);
+    });
+
+    const orbitWeapons = weapons.map((w, i) => ({ w, i })).filter(({ w }) => WEAPONS[w.id].aim === 'orbit');
+    const orbitPodCount = orbitWeapons.reduce((n, { w }) => n + Math.max(1, WEAPONS[w.id].projectiles), 0);
+    this.ensureAttach(this.orbs, 'attach-orb', orbitPodCount, 18);
+    this.orbWeapon = [];
+    for (const { w, i } of orbitWeapons) {
+      const pods = Math.max(1, WEAPONS[w.id].projectiles);
+      for (let k = 0; k < pods; k += 1) this.orbWeapon.push(i);
+    }
+
+    const shieldWeapons = weapons.map((w, i) => ({ w, i })).filter(({ w }) => WEAPONS[w.id].aim === 'shield');
+    const shieldPodCount = shieldWeapons.reduce((n, { w }) => n + Math.max(1, WEAPONS[w.id].projectiles), 0);
+    this.ensureAttach(this.shields, 'mount-aegis-1', shieldPodCount, 19);
+    this.shieldWeapon = [];
+    const maxHits: number[] = [];
+    const shapeParts: string[] = [];
+    for (const { w, i } of shieldWeapons) {
+      const pods = Math.max(1, WEAPONS[w.id].projectiles);
+      for (let k = 0; k < pods; k += 1) {
+        this.shieldWeapon.push(i);
+        maxHits.push(w.tier);
+        shapeParts.push(`${i}:${w.tier}`);
+        this.shields[this.shieldWeapon.length - 1].setTexture(`mount-aegis-${w.tier}`).setTint(WEAPONS[w.id].color);
+      }
+    }
+    const shape = shapeParts.join(',');
+    if (shape !== this.shieldShape) {
+      this.shieldShape = shape;
+      this.shieldMax = maxHits;
+      this.shieldHits = maxHits.slice();
+    }
 
     const entries = Object.entries(this.run.items).filter(([, n]) => n > 0).slice(0, 10);
     this.ensureAttach(this.motes, 'attach-mote', entries.length, 17);
@@ -1477,23 +1663,68 @@ export class BattleScene extends Phaser.Scene {
     const py = this.player.y;
     const t = this.attachTime;
 
-    const podCount = Math.max(1, this.pods.length);
+    // 固定前向/追踪武器：围绕主机均匀分布，位置带延迟地跟随主机（体现“跟随”），自身不晃
+    const podTotal = Math.max(1, this.pods.length);
+    if (this.podPos.length > this.pods.length) this.podPos.length = this.pods.length;
+    const follow = 1 - Math.exp(-Math.max(dt, 1) / 50);
+    const playerTilt = Phaser.Math.Clamp(this.playerVelX * 0.00045, -0.18, 0.18);
     for (let i = 0; i < this.pods.length; i += 1) {
-      const a = t * 0.0009 + (i * Math.PI * 2) / podCount;
-      this.pods[i]
+      const idx = this.podWeapon[i];
+      const pod = this.pods[i];
+      if (idx === undefined || this.brokenWeapons[idx]) {
+        pod.setVisible(false);
+        continue;
+      }
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / podTotal;
+      const targetX = px + Math.cos(a) * 38;
+      const targetY = py + Math.sin(a) * 38;
+      const cur = this.podPos[i] ?? { x: targetX, y: targetY };
+      this.podPos[i] = cur;
+      cur.x += (targetX - cur.x) * follow;
+      cur.y += (targetY - cur.y) * follow;
+      const lagX = targetX - cur.x;
+      const tilt = Phaser.Math.Clamp(playerTilt + lagX * 0.0022, -0.2, 0.2);
+      pod
         .setVisible(true)
-        .setPosition(px + Math.cos(a) * 48, py + Math.sin(a) * 48)
-        .setRotation(a + Math.PI / 2);
+        .setPosition(
+          Phaser.Math.Clamp(cur.x, MARGIN + 16, GAME_W - MARGIN - 16),
+          Phaser.Math.Clamp(cur.y, 36, GAME_H - 24),
+        )
+        .setRotation(tilt);
     }
 
     const orbitPods = this.weapons.getOrbitPods(px, py);
     for (let i = 0; i < this.orbs.length; i += 1) {
       const p = orbitPods[i];
-      if (!p) {
+      const idx = this.orbWeapon[i];
+      if (!p || idx === undefined || this.brokenWeapons[idx]) {
         this.orbs[i].setVisible(false);
         continue;
       }
-      this.orbs[i].setVisible(true).setTint(p.color).setPosition(p.x, p.y);
+      this.orbs[i]
+        .setVisible(true)
+        .setTexture(p.texture)
+        .setTint(p.color)
+        .setPosition(p.x, p.y)
+        .setRotation(playerTilt)
+        .setScale(0.9);
+    }
+
+    const shieldPods = this.weapons.getShieldPods(px, py);
+    for (let i = 0; i < this.shields.length; i += 1) {
+      const p = shieldPods[i];
+      const idx = this.shieldWeapon[i];
+      if (!p || idx === undefined || this.brokenWeapons[idx] || this.shieldHits[i] <= 0) {
+        this.shields[i].setVisible(false);
+        continue;
+      }
+      this.shields[i]
+        .setVisible(true)
+        .setPosition(p.x, p.y)
+        .setTint(p.color)
+        .setRotation(playerTilt)
+        .setScale(0.95 + 0.08 * (p.tier - 1))
+        .setAlpha(0.45 + 0.12 * Math.min(4, this.shieldHits[i]));
     }
 
     const moteCount = Math.max(1, this.motes.length);
@@ -1506,6 +1737,112 @@ export class BattleScene extends Phaser.Scene {
       .setVisible(this.run.shield > 0)
       .setPosition(px, py)
       .setAlpha(0.22 + 0.1 * Math.sin(t * 0.004));
+  }
+
+  private weaponContactDamage(index: number): number {
+    const inst = this.run.weapons[index];
+    const def = inst ? WEAPONS[inst.id] : undefined;
+    if (!inst || !def) return 0;
+    return def.damage * Math.pow(1.6, inst.tier - 1) * (def.aim === 'shield' ? 2 : 1);
+  }
+
+  private breakWeapon(index: number, x: number, y: number): void {
+    if (this.brokenWeapons[index]) return;
+    const inst = this.run.weapons[index];
+    this.brokenWeapons[index] = true;
+    this.weapons.setBroken(this.brokenWeapons);
+    this.burst(x, y, inst ? WEAPONS[inst.id].color : 0x9fd8ff, 10);
+    this.floatText(x, y - 12, '武器损坏', '#ff9fb0', 12);
+    audio.play('explode');
+    this.renderLoadout();
+  }
+
+  private hitShield(podIndex: number, x: number, y: number): void {
+    this.shieldHits[podIndex] = Math.max(0, this.shieldHits[podIndex] - 1);
+    this.burst(x, y, 0x7fd4ff, 4);
+    if (this.shieldHits[podIndex] > 0) return;
+    const idx = this.shieldWeapon[podIndex];
+    if (idx === undefined) return;
+    const remaining = this.shieldWeapon.some((owner, j) => owner === idx && this.shieldHits[j] > 0);
+    if (!remaining) this.breakWeapon(idx, x, y);
+  }
+
+  /** 武器模块与护盾都参与碰撞：撞敌弹/敌机就会损坏，火力不会无限叠加。 */
+  private updateWeaponCollisions(): void {
+    if (!this.run || this.gmNoBreak) return;
+
+    for (const obj of this.pools.enemyBullets.getChildren()) {
+      const b = obj as unknown as Projectile;
+      if (!b.active) continue;
+
+      for (let i = 0; i < this.pods.length; i += 1) {
+        const idx = this.podWeapon[i];
+        const pod = this.pods[i];
+        if (idx === undefined || this.brokenWeapons[idx] || !pod.visible) continue;
+        if (Phaser.Math.Distance.Between(pod.x, pod.y, b.x, b.y) > 20) continue;
+        b.despawn();
+        this.breakWeapon(idx, pod.x, pod.y);
+        break;
+      }
+      if (!b.active) continue;
+
+      for (let i = 0; i < this.orbs.length; i += 1) {
+        const idx = this.orbWeapon[i];
+        const orb = this.orbs[i];
+        if (idx === undefined || this.brokenWeapons[idx] || !orb.visible) continue;
+        if (Phaser.Math.Distance.Between(orb.x, orb.y, b.x, b.y) > 16) continue;
+        b.despawn();
+        this.breakWeapon(idx, orb.x, orb.y);
+        break;
+      }
+      if (!b.active) continue;
+
+      for (let i = 0; i < this.shields.length; i += 1) {
+        const idx = this.shieldWeapon[i];
+        const shield = this.shields[i];
+        if (idx === undefined || this.brokenWeapons[idx] || !shield.visible || this.shieldHits[i] <= 0) continue;
+        if (Phaser.Math.Distance.Between(shield.x, shield.y, b.x, b.y) > 22) continue;
+        b.despawn();
+        this.hitShield(i, shield.x, shield.y);
+        break;
+      }
+    }
+
+    for (const e of this.activeEnemies()) {
+      if (!e.active) continue;
+
+      for (let i = 0; i < this.pods.length; i += 1) {
+        const idx = this.podWeapon[i];
+        const pod = this.pods[i];
+        if (idx === undefined || this.brokenWeapons[idx] || !pod.visible) continue;
+        if (Phaser.Math.Distance.Between(pod.x, pod.y, e.x, e.y) > 22 + e.def.size * 0.4) continue;
+        if (e.hurt(this.weaponContactDamage(idx))) this.onEnemyDeath(e);
+        this.breakWeapon(idx, pod.x, pod.y);
+        break;
+      }
+      if (!e.active) continue;
+
+      for (let i = 0; i < this.orbs.length; i += 1) {
+        const idx = this.orbWeapon[i];
+        const orb = this.orbs[i];
+        if (idx === undefined || this.brokenWeapons[idx] || !orb.visible) continue;
+        if (Phaser.Math.Distance.Between(orb.x, orb.y, e.x, e.y) > 18 + e.def.size * 0.4) continue;
+        if (e.hurt(this.weaponContactDamage(idx))) this.onEnemyDeath(e);
+        this.breakWeapon(idx, orb.x, orb.y);
+        break;
+      }
+      if (!e.active) continue;
+
+      for (let i = 0; i < this.shields.length; i += 1) {
+        const idx = this.shieldWeapon[i];
+        const shield = this.shields[i];
+        if (idx === undefined || this.brokenWeapons[idx] || !shield.visible || this.shieldHits[i] <= 0) continue;
+        if (Phaser.Math.Distance.Between(shield.x, shield.y, e.x, e.y) > 24 + e.def.size * 0.4) continue;
+        if (e.hurt(this.weaponContactDamage(idx))) this.onEnemyDeath(e);
+        this.hitShield(i, shield.x, shield.y);
+        break;
+      }
+    }
   }
 
   private burst(x: number, y: number, color: number, count: number): void {
@@ -1566,12 +1903,30 @@ export class BattleScene extends Phaser.Scene {
   private renderPanels(): void {
     if (!this.run) return;
     this.syncAttachments();
+    this.renderLoadout();
     if (layout.mode === 'sidebars') {
       renderSidePanels(this.run, this.stats);
     } else {
       layout.sideLeft.innerHTML = '';
       layout.sideRight.innerHTML = '';
     }
+  }
+
+  /** 战斗内武器条：只展示武器本体（随阶级变强），不放点阵/数字。 */
+  private renderLoadout(): void {
+    if (!this.run) {
+      this.hud.setLoadout('');
+      return;
+    }
+    const html = this.run.weapons
+      .map((w, i) => {
+        const broken = this.brokenWeapons[i] === true;
+        const name = WEAPONS[w.id].name;
+        return `<span class="loadout-chip ${broken ? 'broken' : ''}" title="${broken ? `${name} · 已损坏` : name}">${weaponIcon(w.id, 14 + w.tier * 2, w.tier)}</span>`;
+      })
+      .join('');
+    this.hud.setLoadout(html);
+    this.gm?.refresh();
   }
 
   private updateHud(): void {

@@ -15,6 +15,8 @@ export interface HudState {
 export interface Hud {
   root: HTMLElement;
   update(state: HudState): void;
+  /** 武器条 HTML（图标 + 阶数）；空串时隐藏 */
+  setLoadout(html: string): void;
 }
 
 export function createHud(): Hud {
@@ -48,8 +50,12 @@ export function createHud(): Hud {
   bottom.appendChild(coins);
   bottom.appendChild(score);
 
+  const loadout = el('div', 'hud-loadout');
+  loadout.style.display = 'none';
+
   root.appendChild(top);
   root.appendChild(bar);
+  root.appendChild(loadout);
   root.appendChild(bottom);
 
   let lastKey = '';
@@ -71,5 +77,11 @@ export function createHud(): Hud {
     score.textContent = `${Math.round(state.score).toLocaleString('en-US')}`;
   };
 
-  return { root, update };
+  const setLoadout = (html: string): void => {
+    if (loadout.innerHTML === html) return;
+    loadout.innerHTML = html;
+    loadout.style.display = html ? 'flex' : 'none';
+  };
+
+  return { root, update, setLoadout };
 }

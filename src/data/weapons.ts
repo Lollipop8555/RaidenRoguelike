@@ -166,6 +166,21 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     multiShot: false,
     color: 0xffd166,
   },
+  aegis: {
+    id: 'aegis',
+    name: '护盾卫星',
+    aim: 'shield',
+    basePrice: 40,
+    damage: 6,
+    cooldownMs: 1000,
+    speed: 1,
+    range: 70,
+    projectiles: 2,
+    spreadDeg: 0,
+    pierce: 0,
+    multiShot: false,
+    color: 0x7fd4ff,
+  },
 };
 
 export const WEAPON_IDS: WeaponId[] = [
@@ -180,6 +195,7 @@ export const WEAPON_IDS: WeaponId[] = [
   'nova',
   'helix',
   'sentinel',
+  'aegis',
 ];
 
 export const AIM_CLASS: Record<WeaponId, string> = {
@@ -194,4 +210,5 @@ export const AIM_CLASS: Record<WeaponId, string> = {
   nova: 'radial',
   helix: 'sweep',
   sentinel: 'orbit',
+  aegis: 'shield',
 };

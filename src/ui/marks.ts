@@ -43,6 +43,8 @@ const WEAPON_ICONS: Record<WeaponId, string> = {
     '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19c4 0 4-14 8-14s4 14 8 14"/></g><circle cx="4" cy="19" r="1.8" fill="currentColor"/>',
   sentinel:
     '<g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/></g><g fill="currentColor"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4" r="1.7"/><circle cx="5" cy="16.5" r="1.7"/><circle cx="19" cy="16.5" r="1.7"/></g>',
+  aegis:
+    '<g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9v-6z"/></g><g fill="currentColor"><path d="M12 7l3.4 2v4L12 15l-3.4-2V9z"/></g>',
 };
 
 const ITEM_GLYPH: Record<string, keyof typeof G> = {
@@ -93,7 +95,18 @@ const ITEM_GLYPH: Record<string, keyof typeof G> = {
   'interest-core': 'coin',
 };
 
-export function weaponIcon(id: WeaponId, size = 24): string {
+let weaponArt: Record<string, string> = {};
+
+/** 战斗场景生成的真实子弹贴图（data URL，按武器:阶级），用于让商店/图鉴与实战所见一致。 */
+export function setWeaponArt(art: Record<string, string>): void {
+  weaponArt = art;
+}
+
+export function weaponIcon(id: WeaponId, size = 24, tier = 4): string {
+  const art = weaponArt[`${id}:${tier}`];
+  if (art) {
+    return `<img class="weapon-art" src="${art}" width="${size}" height="${size}" alt="" draggable="false">`;
+  }
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${WEAPON_ICONS[id] ?? ''}</svg>`;
 }
 

@@ -17,6 +17,7 @@ export class Player extends Phaser.Physics.Arcade.Image {
   configure(texture: string, hitbox: number): void {
     this.setTexture(texture);
     this.setScale(1 / ART_SCALE);
+    this.setRotation(0);
     this.setActive(true).setVisible(true);
     this.setPosition(GAME_W / 2, GAME_H - 180);
     const body = this.body as Phaser.Physics.Arcade.Body;
