@@ -39,6 +39,13 @@ export const KNOWN_EFFECTS = new Set<string>([
   'crate-guarantee',
   'blood-pact',
   'overclock',
+  'kill-heal',
+  'impact-blast',
+  'orbital',
+  'reactive',
+  'section-heal',
+  'interest',
+  'bounty',
 ]);
 
 export function validateData(): string[] {

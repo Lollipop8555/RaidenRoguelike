@@ -799,7 +799,7 @@ export class BattleScene extends Phaser.Scene {
     this.floatText(enemy.x, enemy.y - 16, `+${coins}`, '#ffc46b', 14);
     audio.play('explode');
 
-    onEnemyKilled(this.run, enemy.x, enemy.y, this.effectApi);
+    onEnemyKilled(this.run, enemy.x, enemy.y, this.effectApi, this.effects);
     this.tryDropCrate();
     if (enemy.def.id === 'hauler') this.spawnCrate();
   }

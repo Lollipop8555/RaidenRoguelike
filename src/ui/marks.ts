@@ -79,6 +79,18 @@ const ITEM_GLYPH: Record<string, keyof typeof G> = {
   'black-hole': 'blackhole',
   berserker: 'berserk',
   'time-dilation': 'slow',
+  'magnet-core': 'pickup',
+  'light-frame': 'move',
+  overcharge: 'rate',
+  'heavy-slug': 'damage',
+  'leech-rounds': 'vampiric',
+  'impact-fuse': 'split',
+  'orbital-relay': 'echo',
+  'reactive-armor': 'thorns',
+  'field-repair': 'hp',
+  'glass-shield': 'shield',
+  'bounty-scanner': 'coin',
+  'interest-core': 'coin',
 };
 
 export function weaponIcon(id: WeaponId, size = 24): string {
