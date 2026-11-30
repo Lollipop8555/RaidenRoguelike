@@ -1,9 +1,9 @@
 import type { RunMode } from '../types/game';
-import { ENDLESS_BOSS_GROWTH, ENDLESS_MOB_GROWTH, TOTAL_STAGES } from '../config/gameConfig';
+import { BOSS_HP_GROWTH, ENDLESS_BOSS_GROWTH, ENDLESS_MOB_GROWTH, TOTAL_STAGES } from '../config/gameConfig';
 
 /**
  * 难度轴：普通模式沿用原曲线，无尽模式在第 5 关之后按配置的增长率继续外推。
- * 玩家伤害每关 ×1.25（WeaponSystem），所以杂兵取 1.24 跟随、Boss 取 1.3 逐步超车。
+ * 杂兵维持原成长（保留割草手感），Boss 用更高的独立成长，避免中期装备直接秒 Boss。
  */
 
 /** 敌机血量倍率。 */
@@ -17,9 +17,9 @@ export function mobHpMul(stage: number, mode: RunMode): number {
 export function bossScale(stage: number, mode: RunMode): { mul: number; finalForm: boolean } {
   if (mode !== 'endless' || stage <= TOTAL_STAGES) {
     const finalForm = stage === TOTAL_STAGES;
-    return { mul: Math.pow(1.6, stage - 1) * (finalForm ? 1.2 : 1), finalForm };
+    return { mul: Math.pow(BOSS_HP_GROWTH, stage - 1) * (finalForm ? 1.2 : 1), finalForm };
   }
-  const base = Math.pow(1.6, TOTAL_STAGES - 1) * 1.2;
+  const base = Math.pow(BOSS_HP_GROWTH, TOTAL_STAGES - 1) * 1.2;
   return {
     mul: base * Math.pow(ENDLESS_BOSS_GROWTH, stage - TOTAL_STAGES),
     finalForm: stage % TOTAL_STAGES === 0,

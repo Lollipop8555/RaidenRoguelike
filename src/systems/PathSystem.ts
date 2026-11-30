@@ -56,10 +56,13 @@ export function motion(kind: string, params: PathParams, t: number): Motion {
       const holdMs = params.holdMs ?? 600;
       const descend = Math.min(0.32, 900 / durationMs);
       const holdEnd = Math.min(0.94, descend + holdMs / durationMs);
-      if (tt < descend) return { x: 0, y: targetY * (tt / descend), rot: 0 };
-      if (tt < holdEnd) return { x: 0, y: targetY, rot: 0 };
+      const sweep = params.sweep ?? 0;
+      const dir = params.dir ?? 1;
+      const lateral = dir * sweep * tt;
+      if (tt < descend) return { x: lateral, y: targetY * (tt / descend), rot: 0 };
+      if (tt < holdEnd) return { x: lateral, y: targetY, rot: 0 };
       const k = (tt - holdEnd) / Math.max(0.0001, 1 - holdEnd);
-      return { x: 0, y: targetY + k * (1400 - targetY), rot: 0 };
+      return { x: lateral, y: targetY + k * (1400 - targetY), rot: 0 };
     }
     case 'figure8': {
       const amp = params.amp ?? 140;

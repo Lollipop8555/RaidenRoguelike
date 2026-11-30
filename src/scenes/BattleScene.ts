@@ -1478,7 +1478,7 @@ export class BattleScene extends Phaser.Scene {
     for (const obj of this.pools.crates.getChildren()) {
       const c = obj as unknown as Crate;
       if (!c.active) continue;
-      c.physicsStep(dt);
+      c.physicsStep(dt, { x: this.player.x, y: this.player.y, range: this.stats.pickupRange });
       if (c.lifeMs <= 0) c.despawn();
     }
   }

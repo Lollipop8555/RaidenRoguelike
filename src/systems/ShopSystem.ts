@@ -4,17 +4,33 @@ import { AIM_CLASS, WEAPONS, WEAPON_IDS } from '../data/weapons';
 import { rarityWeightsOf, tierCapOf, tierWeightsOf, SLOT_TYPE, WEAPON_SUBPOOL } from '../data/shop';
 import { tryMerge } from '../core/merge';
 import type { Rng } from '../core/rng';
-import { SHOP_SLOTS, SELL_RATIO } from '../config/gameConfig';
+import { ITEM_STACK_PRICE_GROWTH, PRICE_GROWTH_PER_SECTION, SHOP_PRICE_SCALE, SHOP_SLOTS, SELL_RATIO } from '../config/gameConfig';
 
 export type BuyResult = 'ok' | 'sold' | 'coins' | 'no-slot' | 'maxed' | 'invalid';
 
+/**
+ * 商店价格 = 基础价 × 每段复利 + 段序号。
+ * 价格随段序号上行，和敌机数量/血量的增长一起抬：
+ * 前期接近原始低价，后期逐步变贵，避免「前期买不起 / 后期钱花不完」。
+ */
 export function priceOf(base: number, k: number, shopMul = 1): number {
-  return Math.max(1, Math.floor((base + k + base * 0.1 * k) * shopMul));
+  const inflated = base * Math.pow(PRICE_GROWTH_PER_SECTION, k) + k;
+  return Math.max(1, Math.floor(inflated * shopMul * SHOP_PRICE_SCALE));
 }
 
 export function rerollCost(k: number, rerolls: number): number {
-  const inc = Math.max(Math.floor(0.4 * k), 1);
-  return Math.floor(0.75 * k) + inc * (rerolls + 1);
+  const inc = Math.max(Math.floor(0.6 * k), 1);
+  return Math.floor(1.2 * k) + inc * (rerolls + 1);
+}
+
+/**
+ * 道具下一层的实际价格：已有层数越多越贵。
+ * 这样后期金币会被持续消耗，同时避免「同一件便宜属性无限叠」。
+ */
+export function itemPriceOf(def: ItemDef, run: RunState, k: number): number {
+  const owned = run.items[def.id] ?? 0;
+  const stackMul = 1 + ITEM_STACK_PRICE_GROWTH * owned;
+  return Math.max(1, Math.floor(priceOf(def.price, k) * stackMul));
 }
 
 export function sellPriceOf(price: number, recyclePct: number): number {
@@ -123,17 +139,17 @@ export function rollShop(
         kind: 'item',
         id: it.id,
         tier: 1,
-        price: priceOf(it.price, k),
+        price: itemPriceOf(it, run, k),
         sold: false,
         locked: false,
       });
     } else {
-      slots.push({ kind: 'item', id: 'plating', tier: 1, price: priceOf(ITEMS['plating'].price, k), sold: true, locked: false });
+      slots.push({ kind: 'item', id: 'plating', tier: 1, price: itemPriceOf(ITEMS['plating'], run, k), sold: true, locked: false });
     }
   }
 
   while (slots.length < SHOP_SLOTS) {
-    slots.push({ kind: 'item', id: 'plating', tier: 1, price: priceOf(ITEMS['plating'].price, k), sold: true, locked: false });
+    slots.push({ kind: 'item', id: 'plating', tier: 1, price: itemPriceOf(ITEMS['plating'], run, k), sold: true, locked: false });
   }
 
   return { slots, rerolls: 0 };

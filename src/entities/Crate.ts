@@ -1,6 +1,13 @@
 import Phaser from 'phaser';
 import { CRATE, GAME_H, GAME_W, MARGIN } from '../config/gameConfig';
+import { crateMagnetStep } from '../systems/CrateSystem';
 import type { CrateKind } from '../types/game';
+
+export interface CrateMagnetTarget {
+  x: number;
+  y: number;
+  range: number;
+}
 
 export class Crate extends Phaser.Physics.Arcade.Image {
   kind: CrateKind = 'supply';
@@ -32,12 +39,21 @@ export class Crate extends Phaser.Physics.Arcade.Image {
     }
   }
 
-  /** 速度 + 四边反弹；永不离开竞技场。 */
-  physicsStep(dtMs: number): void {
+  /** 速度 + 四边反弹；进入拾取范围后改为向玩家靠拢。永不离开竞技场。 */
+  physicsStep(dtMs: number, target?: CrateMagnetTarget): void {
     const dt = dtMs / 1000;
     this.lifeMs -= dtMs;
-    let x = this.x + this.vx * dt;
-    let y = this.y + this.vy * dt;
+    let x = this.x;
+    let y = this.y;
+    const magnet = target ? crateMagnetStep(x, y, target.x, target.y, target.range, dtMs) : null;
+
+    if (magnet?.pulled) {
+      x = magnet.x;
+      y = magnet.y;
+    } else {
+      x += this.vx * dt;
+      y += this.vy * dt;
+    }
 
     const half = this.width / 2;
     const left = MARGIN + half;

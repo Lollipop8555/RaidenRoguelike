@@ -3,8 +3,8 @@ import { computeStats } from '../src/core/Stats';
 import { manualMerge, tryMerge } from '../src/core/merge';
 import { makeRng } from '../src/core/rng';
 import { motionOf } from '../src/systems/PathSystem';
-import { buySlot, priceOf, rerollCost, rerollShop, rollShop, sellPriceOf, toggleLock } from '../src/systems/ShopSystem';
-import { rollCrateKind } from '../src/systems/CrateSystem';
+import { buySlot, itemPriceOf, priceOf, rerollCost, rerollShop, rollShop, sellPriceOf, toggleLock } from '../src/systems/ShopSystem';
+import { crateDropChance, crateMagnetStep, rollCrateKind } from '../src/systems/CrateSystem';
 import type { CrateKind } from '../src/types/game';
 import { validateData } from '../src/data';
 import { REWARD_MUL } from '../src/data/rewards';
@@ -15,7 +15,7 @@ import { applyRecords } from '../src/core/records';
 import { bossScale, mobHpMul } from '../src/core/scaling';
 import { rewardMulOf } from '../src/data/rewards';
 import { stageAt } from '../src/data/stages';
-import { crateDropChance } from '../src/systems/CrateSystem';
+import { ITEMS } from '../src/data/items';
 import type { WeaponInstance } from '../src/types/game';
 
 const base = { maxHp: 5, moveSpeed: 320, pickupRange: 60, critChance: 0.05, critMult: 1.5, recyclePct: 0.25 };
@@ -34,15 +34,28 @@ describe('数据自检', () => {
 });
 
 describe('定价 / 刷新 / 回收', () => {
-  it('价格与土豆兄弟同构', () => {
+  it('价格随段序号上行，前后期都可负担', () => {
     expect(priceOf(24, 1)).toBe(27);
-    expect(priceOf(24, 15)).toBe(75);
-    expect(priceOf(18, 5)).toBe(32);
+    expect(priceOf(24, 15)).toBe(146);
+    expect(priceOf(18, 5)).toBe(36);
+  });
+
+  it('同种道具持有越多，下一层越贵', () => {
+    const run = createRun('dart', 1);
+    const def = ITEMS['plating'];
+    const first = itemPriceOf(def, run, 1);
+    run.items['plating'] = 2;
+    const third = itemPriceOf(def, run, 1);
+    run.items['plating'] = 4;
+    const fifth = itemPriceOf(def, run, 1);
+    expect(first).toBeGreaterThan(0);
+    expect(third).toBeGreaterThan(first);
+    expect(fifth).toBeGreaterThan(third);
   });
 
   it('刷新价随段与次数增长', () => {
-    expect([0, 1, 2].map((n) => rerollCost(5, n))).toEqual([5, 7, 9]);
-    expect([0, 1, 2].map((n) => rerollCost(15, n))).toEqual([17, 23, 29]);
+    expect([0, 1, 2].map((n) => rerollCost(5, n))).toEqual([9, 12, 15]);
+    expect([0, 1, 2].map((n) => rerollCost(15, n))).toEqual([27, 36, 45]);
   });
 
   it('武器回收 25% / 回收站 60%', () => {
@@ -410,8 +423,8 @@ describe('局内进度读写', () => {
 
 describe('无尽模式曲线', () => {
   it('收益从第 15 段起继续线性外推，普通模式封顶', () => {
-    expect(rewardMulOf(5, 3, 'normal')).toBe(3.1);
-    expect(rewardMulOf(5, 3, 'endless')).toBe(3.1);
+    expect(rewardMulOf(5, 3, 'normal')).toBe(1.0);
+    expect(rewardMulOf(5, 3, 'endless')).toBe(1.0);
     let prev = rewardMulOf(5, 3, 'endless');
     for (let k = 16; k <= 60; k += 1) {
       const stage = Math.floor((k - 1) / 3) + 1;
@@ -420,12 +433,12 @@ describe('无尽模式曲线', () => {
       expect(cur).toBeGreaterThan(prev);
       prev = cur;
     }
-    expect(rewardMulOf(10, 1, 'endless')).toBeCloseTo(3.1 + 0.35 * 13);
+    expect(rewardMulOf(10, 1, 'endless')).toBeCloseTo(1.0 + 0.35 * 13);
   });
 
-  it('杂兵与 Boss 血量随关卡单调上升，普通模式数值不变', () => {
+  it('杂兵与 Boss 血量随关卡单调上升，Boss 成长更陡', () => {
     expect(mobHpMul(5, 'normal')).toBeCloseTo(2.4);
-    expect(bossScale(5, 'normal').mul).toBeCloseTo(Math.pow(1.6, 4) * 1.2);
+    expect(bossScale(5, 'normal').mul).toBeCloseTo(Math.pow(2.2, 4) * 1.2);
     expect(bossScale(5, 'normal').finalForm).toBe(true);
     expect(bossScale(5, 'endless').mul).toBeCloseTo(bossScale(5, 'normal').mul);
     expect(bossScale(6, 'endless').mul).toBeGreaterThan(bossScale(5, 'endless').mul);
@@ -493,6 +506,20 @@ describe('道具叠层上限', () => {
     expect(run.items['plating']).toBe(3);
     const again = addItem(run, 'plating', 1);
     expect(again).toBe(3);
+  });
+});
+
+describe('道具箱磁吸', () => {
+  it('进入拾取范围后向玩家移动，范围外保持不动', () => {
+    const inside = crateMagnetStep(100, 100, 130, 140, 80, 16);
+    expect(inside.pulled).toBe(true);
+    expect(inside.x).toBeGreaterThan(100);
+    expect(inside.y).toBeGreaterThan(100);
+
+    const outside = crateMagnetStep(100, 100, 300, 300, 80, 16);
+    expect(outside.pulled).toBe(false);
+    expect(outside.x).toBe(100);
+    expect(outside.y).toBe(100);
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { entryAnchor, layout } from '../src/systems/FormationSystem';
+import { motionOf } from '../src/systems/PathSystem';
 import { FORMATIONS, FORMATION_LIST } from '../src/data/formations';
 import { makeRng } from '../src/core/rng';
 import { GAME_W } from '../src/config/gameConfig';
@@ -40,5 +41,22 @@ describe('编队布局与入场', () => {
     expect(entries.has('right')).toBe(true);
     expect(entries.has('topLeft')).toBe(true);
     expect(entries.has('topRight')).toBe(true);
+  });
+
+  it('侧边入场的编队必须有横向位移，不能贴边下坠', () => {
+    for (const f of FORMATION_LIST) {
+      if (f.entry !== 'left' && f.entry !== 'right') continue;
+      const a = motionOf(f.pathId, f.pathParams, 0);
+      const b = motionOf(f.pathId, f.pathParams, 1);
+      expect(Math.abs(b.x - a.x), `${f.id} 贴边下坠`).toBeGreaterThan(80);
+    }
+  });
+
+  it('蜂刺机的编队不能全部从右侧入场', () => {
+    const darterFormations = FORMATION_LIST.filter((f) =>
+      f.enemyWeights.some((w) => w.enemyId === 'darter'),
+    );
+    expect(darterFormations.length).toBeGreaterThan(0);
+    expect(darterFormations.every((f) => f.entry !== 'right')).toBe(true);
   });
 });

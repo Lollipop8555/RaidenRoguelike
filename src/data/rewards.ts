@@ -3,11 +3,11 @@ import { ENDLESS_REWARD_STEP } from '../config/gameConfig';
 
 /**
  * 收益倍率表（收益轴，独立于难度轴）。
- * 手填 15 项，改这里只会影响金币与分数，不影响刷怪、HP、弹幕。
- * 无尽模式段 15 之后按固定斜率继续外推，斜率见 ENDLESS_REWARD_STEP。
+ * 现在保持 1.0：金币增长完全来自「更多敌机 / 更高配额」，而不是额外乘倍率。
+ * 这样后期不会出现金币指数膨胀；无尽模式段 15 之后仍按 ENDLESS_REWARD_STEP 外推。
  */
 export const REWARD_MUL: readonly number[] = [
-  1.0, 1.15, 1.3, 1.45, 1.6, 1.75, 1.9, 2.05, 2.2, 2.35, 2.5, 2.65, 2.8, 2.95, 3.1,
+  1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
 ];
 
 export function sectionIndexOf(stage: number, section: number): number {
