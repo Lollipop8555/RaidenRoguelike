@@ -536,6 +536,9 @@ export class BattleScene extends Phaser.Scene {
           }
         : undefined,
       onCodex: () => openCodex(this.buildCodexPreviews()),
+      shipArt: SHIP_ORDER.slice(0, 3)
+        .map((id) => this.texturePreview(`ship-${id}`, 96))
+        .filter((url): url is string => Boolean(url)),
       resumeLabel: runSave
         ? `${runSave.run.mode === 'endless' ? '无尽 · ' : ''}第 ${runSave.run.stageIndex} 关 · 段 ${runSave.run.sectionIndex}`
         : undefined,

@@ -31,11 +31,14 @@ export interface HomeHandlers {
   onContinue?(): void;
   onCodex(): void;
   resumeLabel?: string;
+  /** 局内机体贴图（data URL），用于首页偶尔飞过的战机 */
+  shipArt?: string[];
   soundOn: boolean;
   onToggleSound(): boolean;
 }
 
 export function openHome(save: SaveData, handlers: HomeHandlers): void {
+  startBackdrop(handlers.shipArt ?? []);
   const node = ensureHome();
   const hasRun = typeof handlers.onContinue === 'function';
   node.innerHTML = `<div class="home">
@@ -86,6 +89,7 @@ export function openHome(save: SaveData, handlers: HomeHandlers): void {
 export function closeHome(): void {
   home?.classList.remove('show');
   confirmNewRun?.classList.remove('show');
+  stopBackdrop();
 }
 
 function ensurePanel(kind: 'records' | 'settings' | 'confirm'): HTMLElement {
@@ -164,4 +168,198 @@ export function closePanels(): void {
   records?.classList.remove('show');
   settings?.classList.remove('show');
   confirmNewRun?.classList.remove('show');
+}
+
+// ---------------------------------------------------------------- 首页星空背景
+
+interface BgShip {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  scale: number;
+  alpha: number;
+  img: HTMLImageElement | null;
+}
+
+let bgCanvas: HTMLCanvasElement | null = null;
+let bgCtx: CanvasRenderingContext2D | null = null;
+let bgRaf = 0;
+let bgRunning = false;
+let bgLast = 0;
+let bgSpawnIn = 1600;
+let bgStars: { x: number; y: number; r: number; a: number; speed: number }[] = [];
+let bgShips: BgShip[] = [];
+let bgArt: HTMLImageElement[] = [];
+const bgReduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function ensureBackdrop(): void {
+  if (bgCanvas) return;
+  bgCanvas = document.createElement('canvas');
+  bgCanvas.className = 'home-bg';
+  document.body.appendChild(bgCanvas);
+  bgCtx = bgCanvas.getContext('2d');
+  window.addEventListener('resize', resizeBackdrop);
+  resizeBackdrop();
+}
+
+function resizeBackdrop(): void {
+  if (!bgCanvas || !bgCtx) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  bgCanvas.width = Math.round(w * dpr);
+  bgCanvas.height = Math.round(h * dpr);
+  bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const count = Math.min(160, Math.max(60, Math.round((w * h) / 12000)));
+  bgStars = Array.from({ length: count }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: 0.6 + Math.random() * 1.5,
+    a: 0.22 + Math.random() * 0.62,
+    speed: 0.006 + Math.random() * 0.03,
+  }));
+}
+
+function spawnShips(): void {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const fromLeft = Math.random() < 0.5;
+  const dir = fromLeft ? 1 : -1;
+  const speed = 0.08 + Math.random() * 0.07;
+  const vy = (Math.random() - 0.5) * 0.02;
+  const y = h * (0.12 + Math.random() * 0.55);
+  const count = Math.random() < 0.22 ? 2 : 1;
+  const pick = bgArt.length > 0 ? bgArt[Math.floor(Math.random() * bgArt.length)] : null;
+  const scale = 0.5 + Math.random() * 0.35;
+
+  for (let i = 0; i < count; i += 1) {
+    bgShips.push({
+      x: (fromLeft ? -90 : w + 90) - dir * i * 82,
+      y: y + i * 18,
+      vx: dir * speed,
+      vy,
+      rot: Math.atan2(vy, dir * speed) + Math.PI / 2,
+      scale: scale * (i === 0 ? 1 : 0.8),
+      alpha: 0.62 + Math.random() * 0.22,
+      img: pick,
+    });
+  }
+}
+
+function drawShip(ctx: CanvasRenderingContext2D, ship: BgShip, size: number): void {
+  ctx.save();
+  ctx.translate(ship.x, ship.y);
+  ctx.rotate(ship.rot);
+  ctx.globalAlpha = ship.alpha;
+
+  // 尾焰
+  ctx.globalCompositeOperation = 'lighter';
+  const flame = ctx.createRadialGradient(0, size * 0.34, 0, 0, size * 0.34, size * 0.3);
+  flame.addColorStop(0, 'rgba(111,227,255,0.34)');
+  flame.addColorStop(1, 'rgba(111,227,255,0)');
+  ctx.fillStyle = flame;
+  ctx.beginPath();
+  ctx.ellipse(0, size * 0.4, size * 0.16, size * 0.22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+
+  if (ship.img && ship.img.complete && ship.img.naturalWidth > 0) {
+    ctx.drawImage(ship.img, -size / 2, -size / 2, size, size);
+  } else {
+    ctx.fillStyle = 'rgba(111,227,255,0.85)';
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.32);
+    ctx.lineTo(size * 0.18, size * 0.22);
+    ctx.lineTo(0, size * 0.1);
+    ctx.lineTo(-size * 0.18, size * 0.22);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function bgFrame(now: number): void {
+  if (!bgRunning || !bgCtx) return;
+  const ctx = bgCtx;
+  const dt = Math.min(40, now - (bgLast || now));
+  bgLast = now;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  ctx.clearRect(0, 0, w, h);
+  const base = ctx.createLinearGradient(0, 0, w * 0.3, h);
+  base.addColorStop(0, '#060a14');
+  base.addColorStop(0.55, '#070d1a');
+  base.addColorStop(1, '#04060d');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, w, h);
+
+  const glow = ctx.createRadialGradient(w * 0.5, h * 0.36, 0, w * 0.5, h * 0.36, Math.max(w, h) * 0.72);
+  glow.addColorStop(0, 'rgba(44,104,160,0.16)');
+  glow.addColorStop(1, 'rgba(4,7,14,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  for (const star of bgStars) {
+    if (!bgReduced) {
+      star.y += star.speed * dt;
+      if (star.y > h + 4) {
+        star.y = -4;
+        star.x = Math.random() * w;
+      }
+    }
+    ctx.globalAlpha = star.a;
+    ctx.fillStyle = '#bfe0ff';
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (!bgReduced) {
+    bgSpawnIn -= dt;
+    if (bgSpawnIn <= 0) {
+      spawnShips();
+      bgSpawnIn = 4500 + Math.random() * 5000;
+    }
+    for (const ship of bgShips) {
+      ship.x += ship.vx * dt;
+      ship.y += ship.vy * dt;
+      drawShip(ctx, ship, 96 * ship.scale);
+    }
+    bgShips = bgShips.filter((s) => s.x > -180 && s.x < w + 180);
+  }
+
+  bgRaf = requestAnimationFrame(bgFrame);
+}
+
+export function startBackdrop(shipArt: string[]): void {
+  ensureBackdrop();
+  if (shipArt.length > 0) {
+    bgArt = shipArt.map((url) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      return img;
+    });
+  }
+  if (!bgCanvas) return;
+  bgCanvas.style.display = 'block';
+  bgRunning = true;
+  bgLast = 0;
+  bgSpawnIn = 1400;
+  bgShips = [];
+  resizeBackdrop();
+  cancelAnimationFrame(bgRaf);
+  bgRaf = requestAnimationFrame(bgFrame);
+}
+
+export function stopBackdrop(): void {
+  bgRunning = false;
+  cancelAnimationFrame(bgRaf);
+  bgShips = [];
+  if (bgCanvas) bgCanvas.style.display = 'none';
 }

@@ -2066,3 +2066,23 @@ body {
   font: inherit;
   font-size: 11px;
 }
+
+/* ---------- 首页星空背景 ---------- */
+.home-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 40;
+  display: none;
+  pointer-events: none;
+}
+
+.home-overlay {
+  background: radial-gradient(ellipse at 50% 38%, rgba(6, 12, 22, 0.16), rgba(3, 6, 12, 0.62) 78%);
+  backdrop-filter: none;
+}
+
+.home-overlay .home {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+}
