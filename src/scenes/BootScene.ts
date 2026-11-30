@@ -362,19 +362,18 @@ export class BootScene extends Phaser.Scene {
       } else {
         const cx = w / 2;
         const cy = h / 2;
+        // 六个对称尖刺：底边两点先在角度空间里取，再映射到椭圆半径上。
+        // 尖端半径要小于绿色内盘的边缘（椭圆各方向半径不同），否则顶部/底部的尖峰会落到深色机身上而同色消失。
+        const spikeOuter = 0.41;
+        const spikeInner = 0.34;
+        const spikeHalfAngle = 0.22;
+        const at = (angle: number, radius: number): Pt => [
+          cx + Math.cos(angle) * w * radius,
+          cy + Math.sin(angle) * h * radius,
+        ];
         for (let i = 0; i < 6; i += 1) {
           const a = (Math.PI / 3) * i + Math.PI / 6;
-          const rx = Math.cos(a) * w * 0.46;
-          const ry = Math.sin(a) * h * 0.46;
-          poly(
-            [
-              [cx + rx, cy + ry],
-              [cx + rx * 0.62, cy + ry * 0.62 + h * 0.05],
-              [cx + rx * 0.8 + h * 0.08, cy + ry * 0.8],
-            ],
-            dark,
-            0.85,
-          );
+          poly([at(a, spikeOuter), at(a + spikeHalfAngle, spikeInner), at(a - spikeHalfAngle, spikeInner)], dark, 0.85);
         }
         circle(cx, cy, h * 0.34, 0x0b1020);
         circle(cx, cy, h * 0.24, c);

@@ -29,6 +29,7 @@ function ensureHome(): HTMLElement {
 export interface HomeHandlers {
   onStart(mode: RunMode): void;
   onContinue?(): void;
+  onCodex(): void;
   resumeLabel?: string;
   soundOn: boolean;
   onToggleSound(): boolean;
@@ -55,6 +56,7 @@ export function openHome(save: SaveData, handlers: HomeHandlers): void {
       }
       <button class="btn ${hasRun ? '' : 'btn-primary'} home-btn" data-start>开始游戏</button>
       <button class="btn home-btn" data-endless>无尽模式</button>
+      <button class="btn home-btn" data-codex>图鉴</button>
       <button class="btn home-btn" data-records>历史战绩</button>
       <button class="btn home-btn" data-settings>设置</button>
     </div>
@@ -74,6 +76,7 @@ export function openHome(save: SaveData, handlers: HomeHandlers): void {
     if (hasRun) openNewRunConfirm(handlers, 'endless');
     else handlers.onStart('endless');
   });
+  node.querySelector<HTMLElement>('[data-codex]')?.addEventListener('click', () => handlers.onCodex());
   node.querySelector<HTMLElement>('[data-records]')?.addEventListener('click', () => openRecords(save));
   node.querySelector<HTMLElement>('[data-settings]')?.addEventListener('click', () =>
     openSettings(handlers.soundOn, handlers.onToggleSound),

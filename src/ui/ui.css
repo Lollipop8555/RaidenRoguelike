@@ -1608,3 +1608,193 @@ body {
     animation: none;
   }
 }
+
+/* ---------- 图鉴 ---------- */
+.codex-modal {
+  width: min(920px, 100%);
+  height: min(88dvh, 820px);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 14px;
+  overflow: hidden;
+}
+
+.codex-head {
+  flex: none;
+  margin-bottom: 4px;
+}
+
+.codex-tabs {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.codex-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.codex-tab {
+  flex: none;
+  appearance: none;
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.codex-tab:hover {
+  color: var(--text);
+}
+
+.codex-tab.on {
+  color: var(--cyan);
+  background: rgba(111, 227, 255, 0.12);
+  border-color: rgba(111, 227, 255, 0.4);
+}
+
+.codex-count {
+  margin-left: 5px;
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.codex-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 2px 4px;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.codex-card {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(10, 17, 30, 0.55);
+}
+
+.codex-art {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(111, 227, 255, 0.07);
+  color: var(--cyan);
+}
+
+.codex-card.big .codex-art {
+  width: 72px;
+  height: 72px;
+}
+
+.codex-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+}
+
+.codex-img-empty {
+  display: block;
+  border-radius: 10px;
+  background: rgba(120, 170, 255, 0.08);
+}
+
+.codex-glyph {
+  display: flex;
+}
+
+.codex-glyph.c-mechanic {
+  color: var(--pink);
+}
+
+.codex-glyph.c-econ {
+  color: var(--amber);
+}
+
+.codex-glyph.c-curse {
+  color: var(--red);
+}
+
+.codex-info {
+  min-width: 0;
+}
+
+.codex-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.codex-title b {
+  font-weight: 600;
+}
+
+.codex-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.codex-rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.codex-lead {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--cyan);
+}
+
+.codex-lines {
+  margin: 5px 0 0;
+  padding-left: 14px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.codex-lines li + li {
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .codex-modal {
+    height: min(92dvh, 900px);
+  }
+
+  .codex-grid {
+    grid-template-columns: 1fr;
+  }
+}

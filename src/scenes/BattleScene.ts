@@ -67,6 +67,7 @@ import { closeShop, openShop, refreshShop } from '../ui/shopOverlay';
 import { closePause, openPause, openResult, openSelect } from '../ui/overlays';
 import { openDrawer } from '../ui/drawer';
 import { closeHome, closePanels, openHome } from '../ui/homeOverlay';
+import { closeCodex, openCodex, type CodexPreviews } from '../ui/codexOverlay';
 import { layout, type LayoutInfo } from '../ui/layout';
 import { toast } from '../ui/dom';
 import { WEAPONS } from '../data/weapons';
@@ -441,6 +442,7 @@ export class BattleScene extends Phaser.Scene {
   private closePanelsSafe(): void {
     closeHome();
     closePanels();
+    closeCodex();
   }
 
   private showHome(): void {
@@ -461,6 +463,7 @@ export class BattleScene extends Phaser.Scene {
             this.resumeRun(runSave.run);
           }
         : undefined,
+      onCodex: () => openCodex(this.buildCodexPreviews()),
       resumeLabel: runSave
         ? `${runSave.run.mode === 'endless' ? '无尽 · ' : ''}第 ${runSave.run.stageIndex} 关 · 段 ${runSave.run.sectionIndex}`
         : undefined,
@@ -518,6 +521,33 @@ export class BattleScene extends Phaser.Scene {
         ? { score: this.save.endlessBestScore, stage: this.save.endlessBestStage }
         : { score: this.save.bestScore, stage: this.save.bestStage };
     openSelect((shipId) => this.startRun(shipId), best, previews, mode);
+  }
+
+  /** 把运行时生成的纹理截成小图，供图鉴展示（不落盘）。 */
+  private texturePreview(key: string, max = 128): string | undefined {
+    if (!this.textures.exists(key)) return undefined;
+    const source = this.textures.get(key).getSourceImage() as HTMLCanvasElement | HTMLImageElement | null;
+    if (!source || !source.width || !source.height) return undefined;
+    const scale = Math.min(1, max / Math.max(source.width, source.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(source.width * scale));
+    canvas.height = Math.max(1, Math.round(source.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
+  }
+
+  private buildCodexPreviews(): CodexPreviews {
+    const ships: CodexPreviews['ships'] = {};
+    for (const id of SHIP_ORDER) ships[id] = this.texturePreview(`ship-${id}`);
+    const enemies: CodexPreviews['enemies'] = {};
+    for (const id of Object.keys(ENEMIES) as EnemyId[]) enemies[id] = this.texturePreview(`enemy-${id}`);
+    const bosses: CodexPreviews['bosses'] = {};
+    for (const id of BOSS_ORDER) bosses[id] = this.texturePreview(`boss-${id}`);
+    return { ships, enemies, bosses };
   }
 
   private writeSaveSafe(): void {
