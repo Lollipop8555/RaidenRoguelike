@@ -77,7 +77,8 @@ export class Boss extends Phaser.Physics.Arcade.Image {
       return [];
     }
 
-    this.setPosition(GAME_W / 2 + Math.sin(this.t * 0.0006) * 150, this.hoverY);
+    const motion = this.def.motion ?? { amp: 150, speed: 0.0006 };
+    this.setPosition(GAME_W / 2 + Math.sin(this.t * motion.speed) * motion.amp, this.hoverY);
     this.phaseElapsed += dtMs;
 
     const phase = this.def.phases[this.phaseIndex];

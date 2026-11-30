@@ -120,6 +120,7 @@ export function validateData(): string[] {
       }
     }
     if (!PATHS[boss.enterPathId]) errors.push(`boss 路径缺失: ${id}`);
+    if (boss.motion && (boss.motion.amp <= 0 || boss.motion.speed <= 0)) errors.push(`boss 悬停参数非法: ${id}`);
   }
 
   if (REWARD_MUL.length !== 15) errors.push(`rewardMul 表长度应为 15，实际 ${REWARD_MUL.length}`);

@@ -61,6 +61,22 @@ export function fireAttack(
       out.push({ x: ox, y: oy, angle: aim, speed: ENEMY_BULLET_MAX_SPEED, damage: def.damage, radius });
       break;
     }
+    case 'wall': {
+      // 一整排等距子弹竖直下压，靠子弹间的缝隙走位
+      const n = Math.max(2, def.count);
+      const width = def.width ?? 480;
+      for (let i = 0; i < n; i += 1) {
+        out.push({
+          x: ox - width / 2 + (width * i) / (n - 1),
+          y: oy,
+          angle: Math.PI / 2,
+          speed,
+          damage: def.damage,
+          radius,
+        });
+      }
+      break;
+    }
     default:
       break;
   }

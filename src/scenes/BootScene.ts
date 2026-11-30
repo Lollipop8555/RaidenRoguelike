@@ -359,7 +359,7 @@ export class BootScene extends Phaser.Scene {
             0.9,
           );
         }
-      } else {
+      } else if (id === 'hive') {
         const cx = w / 2;
         const cy = h / 2;
         // 六个对称尖刺：底边两点先在角度空间里取，再映射到椭圆半径上。
@@ -379,6 +379,151 @@ export class BootScene extends Phaser.Scene {
         circle(cx, cy, h * 0.24, c);
         circle(cx, cy, h * 0.13, light);
         circle(cx, cy, h * 0.06, 0xffffff, 0.95);
+      } else if (id === 'bastion') {
+        const cx = w / 2;
+        const cy = h / 2;
+        const d = Math.min(w, h) * 0.46;
+        const diamond: Pt[] = [
+          [cx, cy - d],
+          [cx + d, cy],
+          [cx, cy + d],
+          [cx - d, cy],
+        ];
+        poly(diamond, 0x0b1020, 0.92);
+        poly(
+          [
+            [cx, cy - d * 0.78],
+            [cx + d * 0.78, cy],
+            [cx, cy + d * 0.78],
+            [cx - d * 0.78, cy],
+          ],
+          c,
+        );
+        poly(
+          [
+            [cx, cy - d * 0.46],
+            [cx + d * 0.3, cy],
+            [cx, cy + d * 0.46],
+            [cx - d * 0.3, cy],
+          ],
+          light,
+        );
+        for (const [dx, dy] of [
+          [0, -1],
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+        ] as [number, number][]) {
+          const px = cx + dx * d * 0.72;
+          const py = cy + dy * d * 0.72;
+          circle(px, py, h * 0.1, 0x0b1020);
+          circle(px, py, h * 0.055, light);
+        }
+        circle(cx, cy, h * 0.13, 0x0b1020);
+        circle(cx, cy, h * 0.06, 0xffffff, 0.92);
+        outline(diamond, 0xffffff, 1.5, 0.3);
+      } else if (id === 'scythe') {
+        const cx = w / 2;
+        const cy = h / 2;
+        for (const dir of [-1, 1]) {
+          const wing: Pt[] = [
+            [cx + dir * w * 0.1, cy - h * 0.26],
+            [cx + dir * w * 0.3, cy - h * 0.42],
+            [cx + dir * w * 0.46, cy - h * 0.2],
+            [cx + dir * w * 0.4, cy + h * 0.1],
+            [cx + dir * w * 0.26, cy + h * 0.36],
+            [cx + dir * w * 0.13, cy + h * 0.1],
+          ];
+          poly(wing, 0x0b1020, 0.9);
+          poly(
+            [
+              [cx + dir * w * 0.14, cy - h * 0.18],
+              [cx + dir * w * 0.3, cy - h * 0.26],
+              [cx + dir * w * 0.37, cy + h * 0.02],
+              [cx + dir * w * 0.26, cy + h * 0.2],
+              [cx + dir * w * 0.18, cy + h * 0.04],
+            ],
+            c,
+            0.95,
+          );
+          outline(wing, 0xffffff, 1.2, 0.28);
+        }
+        poly(
+          [
+            [cx, cy - h * 0.32],
+            [cx + w * 0.1, cy],
+            [cx, cy + h * 0.32],
+            [cx - w * 0.1, cy],
+          ],
+          0x0b1020,
+        );
+        circle(cx, cy, h * 0.1, light);
+        circle(cx, cy, h * 0.045, 0xffffff, 0.92);
+      } else if (id === 'monolith') {
+        const cx = w / 2;
+        roundRect(cx - w * 0.27, h * 0.07, w * 0.54, h * 0.86, 12, 0x0b1020);
+        roundRect(cx - w * 0.18, h * 0.13, w * 0.36, h * 0.74, 9, c);
+        for (let i = 0; i < 3; i += 1) {
+          roundRect(cx - w * 0.06, h * 0.26 + i * h * 0.18, w * 0.12, h * 0.025, 3, light);
+        }
+        poly(
+          [
+            [cx - w * 0.27, h * 0.2],
+            [cx - w * 0.47, h * 0.35],
+            [cx - w * 0.27, h * 0.44],
+          ],
+          dark,
+        );
+        poly(
+          [
+            [cx + w * 0.27, h * 0.2],
+            [cx + w * 0.47, h * 0.35],
+            [cx + w * 0.27, h * 0.44],
+          ],
+          dark,
+        );
+        circle(cx, h * 0.5, h * 0.075, 0x0b1020);
+        circle(cx, h * 0.5, h * 0.035, 0xffffff, 0.92);
+      } else if (id === 'reactor') {
+        const cx = w / 2;
+        const cy = h / 2;
+        for (let i = 0; i < 6; i += 1) {
+          const a0 = (Math.PI / 3) * i - 0.3;
+          const seg: Pt[] = [];
+          for (let k = 0; k <= 5; k += 1) {
+            const a = a0 + (0.6 * k) / 5;
+            seg.push([cx + Math.cos(a) * w * 0.44, cy + Math.sin(a) * h * 0.44]);
+          }
+          for (let k = 5; k >= 0; k -= 1) {
+            const a = a0 + (0.6 * k) / 5;
+            seg.push([cx + Math.cos(a) * w * 0.31, cy + Math.sin(a) * h * 0.31]);
+          }
+          poly(seg, 0x0b1020, 0.88);
+          outline(seg, 0xffffff, 1, 0.16);
+        }
+        for (let i = 0; i < 6; i += 1) {
+          const a = (Math.PI / 3) * i;
+          const hw = 0.035;
+          poly(
+            [
+              [cx + Math.cos(a - hw) * w * 0.3, cy + Math.sin(a - hw) * h * 0.3],
+              [cx + Math.cos(a + hw) * w * 0.3, cy + Math.sin(a + hw) * h * 0.3],
+              [cx + Math.cos(a + hw) * w * 0.16, cy + Math.sin(a + hw) * h * 0.16],
+              [cx + Math.cos(a - hw) * w * 0.16, cy + Math.sin(a - hw) * h * 0.16],
+            ],
+            light,
+            0.9,
+          );
+        }
+        circle(cx, cy, h * 0.24, 0x0b1020);
+        circle(cx, cy, h * 0.16, c);
+        circle(cx, cy, h * 0.075, light);
+        circle(cx, cy, h * 0.03, 0xffffff, 0.95);
+      } else {
+        // 兜底：数据里新增了 Boss 但忘了画贴图时，沿用蜂巢的圆形轮廓
+        circle(w / 2, h / 2, Math.min(w, h) * 0.4, 0x0b1020);
+        circle(w / 2, h / 2, Math.min(w, h) * 0.24, c);
+        circle(w / 2, h / 2, Math.min(w, h) * 0.08, 0xffffff, 0.9);
       }
 
       outline(hull, 0xffffff, 2, 0.28);

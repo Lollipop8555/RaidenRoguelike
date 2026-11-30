@@ -65,6 +65,45 @@ const defs: AttackDef[] = [
     spreadDeg: 0,
     cdMs: 3200,
   },
+  // ---- 扩展 Boss 弹幕 ----
+  {
+    id: 'b-triple',
+    kind: 'burst',
+    damage: 1,
+    speed: 250,
+    count: 3,
+    spreadDeg: 7,
+    cdMs: 1500,
+  },
+  {
+    id: 'b-fan',
+    kind: 'spread',
+    damage: 1,
+    speed: 190,
+    count: 9,
+    spreadDeg: 95,
+    cdMs: 2300,
+  },
+  {
+    id: 'b-spiral',
+    kind: 'ring',
+    damage: 1,
+    speed: 145,
+    count: 8,
+    spreadDeg: 360,
+    cdMs: 2400,
+    rotStepDeg: 13,
+  },
+  {
+    id: 'b-wall',
+    kind: 'wall',
+    damage: 1,
+    speed: 165,
+    count: 9,
+    spreadDeg: 0,
+    cdMs: 2800,
+    width: 520,
+  },
 ];
 
 export const ATTACKS: Record<string, AttackDef> = Object.fromEntries(defs.map((a) => [a.id, a]));

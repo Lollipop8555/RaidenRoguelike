@@ -43,6 +43,66 @@ export const BOSSES: Record<BossId, BossDef> = {
       { hpPct: 0.3, script: [{ atMs: 0, attackId: 'b-ring' }, { atMs: 900, attackId: 'b-burst' }, { atMs: 2200, attackId: 'b-spread' }] },
     ],
   },
+  bastion: {
+    id: 'bastion',
+    name: '棱堡型 · 方阵',
+    hp: 1900,
+    w: 200,
+    h: 200,
+    enterPathId: 'hover',
+    color: 0xffd166,
+    motion: { amp: 80, speed: 0.0005 },
+    phases: [
+      { hpPct: 1, script: [{ atMs: 0, attackId: 'b-triple' }, { atMs: 1500, attackId: 'b-burst' }, { atMs: 3000, attackId: 'b-wall' }] },
+      { hpPct: 0.65, script: [{ atMs: 0, attackId: 'b-wall' }, { atMs: 900, attackId: 'b-triple' }, { atMs: 2300, attackId: 'b-burst' }] },
+      { hpPct: 0.3, script: [{ atMs: 0, attackId: 'b-burst' }, { atMs: 1200, attackId: 'b-triple' }, { atMs: 2500, attackId: 'b-wall' }] },
+    ],
+  },
+  scythe: {
+    id: 'scythe',
+    name: '镰型 · 蚀月',
+    hp: 1700,
+    w: 300,
+    h: 140,
+    enterPathId: 'hover',
+    color: 0xff6b8f,
+    motion: { amp: 200, speed: 0.0008 },
+    phases: [
+      { hpPct: 1, script: [{ atMs: 0, attackId: 'b-fan' }, { atMs: 1600, attackId: 'b-aimed' }, { atMs: 3000, attackId: 'b-ring' }] },
+      { hpPct: 0.6, script: [{ atMs: 0, attackId: 'b-laser' }, { atMs: 1300, attackId: 'b-fan' }, { atMs: 2700, attackId: 'b-burst' }] },
+      { hpPct: 0.28, script: [{ atMs: 0, attackId: 'b-laser' }, { atMs: 1000, attackId: 'b-burst' }, { atMs: 2300, attackId: 'b-fan' }] },
+    ],
+  },
+  monolith: {
+    id: 'monolith',
+    name: '方尖型 · 黑碑',
+    hp: 2000,
+    w: 160,
+    h: 240,
+    enterPathId: 'hover',
+    color: 0xd9a6ff,
+    motion: { amp: 45, speed: 0.0004 },
+    phases: [
+      { hpPct: 1, script: [{ atMs: 0, attackId: 'b-laser' }, { atMs: 2000, attackId: 'b-ring' }] },
+      { hpPct: 0.62, script: [{ atMs: 0, attackId: 'b-laser' }, { atMs: 1100, attackId: 'b-triple' }, { atMs: 2500, attackId: 'b-wall' }] },
+      { hpPct: 0.3, script: [{ atMs: 0, attackId: 'b-laser' }, { atMs: 900, attackId: 'b-wall' }, { atMs: 2100, attackId: 'b-ring' }] },
+    ],
+  },
+  reactor: {
+    id: 'reactor',
+    name: '熔核型 · 星环',
+    hp: 1750,
+    w: 220,
+    h: 220,
+    enterPathId: 'hover',
+    color: 0x7ef0e0,
+    motion: { amp: 150, speed: 0.0007 },
+    phases: [
+      { hpPct: 1, script: [{ atMs: 0, attackId: 'b-spiral' }, { atMs: 1800, attackId: 'b-burst' }] },
+      { hpPct: 0.68, script: [{ atMs: 0, attackId: 'b-spiral' }, { atMs: 1000, attackId: 'b-triple' }, { atMs: 2400, attackId: 'b-burst' }] },
+      { hpPct: 0.32, script: [{ atMs: 0, attackId: 'b-triple' }, { atMs: 900, attackId: 'b-spiral' }, { atMs: 2200, attackId: 'b-burst' }] },
+    ],
+  },
 };
 
-export const BOSS_ORDER: BossId[] = ['fortress', 'cruiser', 'hive'];
+export const BOSS_ORDER: BossId[] = ['fortress', 'cruiser', 'hive', 'bastion', 'scythe', 'monolith', 'reactor'];

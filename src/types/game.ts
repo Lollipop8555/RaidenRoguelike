@@ -13,13 +13,13 @@ export type ShipId =
   | 'sting';
 export type WeaponId = 'vulcan' | 'spread' | 'laser' | 'homing' | 'orbit';
 export type EnemyId = 'scout' | 'interceptor' | 'ufo' | 'gunner' | 'diver';
-export type BossId = 'fortress' | 'cruiser' | 'hive';
+export type BossId = 'fortress' | 'cruiser' | 'hive' | 'bastion' | 'scythe' | 'monolith' | 'reactor';
 export type ItemCategory = 'stat' | 'mechanic' | 'econ' | 'curse';
 export type Rarity = 'common' | 'rare' | 'epic';
 export type AimMode = 'forward' | 'track' | 'orbit';
 export type CrateKind = 'supply' | 'upgrade' | 'weapon' | 'cursed';
 export type EffectKind = 'event' | 'tick' | 'dynamic' | 'weaponMod';
-export type AttackKind = 'aimed' | 'spread' | 'ring' | 'burst' | 'laser';
+export type AttackKind = 'aimed' | 'spread' | 'ring' | 'burst' | 'laser' | 'wall';
 export type FormationShape = 'line-h' | 'v' | 'column' | 'arc' | 'crossing' | 'scatter';
 export type EntrySide = 'top' | 'topLeft' | 'topRight' | 'left' | 'right';
 /** normal：5 关通关；endless：关卡无上限，阵亡结算。 */
@@ -156,6 +156,8 @@ export interface AttackDef {
   spreadDeg: number;
   cdMs: number;
   rotStepDeg?: number;
+  /** wall 专用：弹幕墙的横向总宽度（逻辑像素） */
+  width?: number;
 }
 
 export interface FormationDef {
@@ -198,6 +200,8 @@ export interface BossDef {
   enterPathId: string;
   phases: BossPhase[];
   color: number;
+  /** 悬停轨迹：amp 为左右摆幅，speed 为角速度系数（默认沿用旧 Boss 的 150 / 0.0006） */
+  motion?: { amp: number; speed: number };
 }
 
 export interface ShopSlot {
