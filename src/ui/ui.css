@@ -1503,3 +1503,81 @@ body {
 #select-overlay .card .kv {
   font-size: 11px;
 }
+
+/* ---------------- PWA 提示（离线就绪 / 新版本） ---------------- */
+.pwa-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 9px 10px 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(12, 19, 34, 0.94);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  transform: translateX(-50%);
+  animation: pwa-toast-in 0.24s ease-out;
+}
+
+.pwa-toast-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-toast-action {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid rgba(111, 227, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(111, 227, 255, 0.14);
+  color: var(--cyan);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pwa-toast-action:active {
+  background: rgba(111, 227, 255, 0.24);
+}
+
+.pwa-toast-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pwa-toast-close:active {
+  color: var(--text);
+}
+
+@keyframes pwa-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-toast {
+    animation: none;
+  }
+}

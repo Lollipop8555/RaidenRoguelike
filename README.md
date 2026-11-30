@@ -4,6 +4,7 @@
 
 - 引擎：Phaser 4.2 + TypeScript + Vite
 - 部署：纯静态，可直接托管到 GitHub Pages
+- 离线：内置 PWA，可安装到主屏并断网游玩
 - 美术：全部由几何图形程序化生成，无外部素材
 
 ## 本地运行
@@ -54,6 +55,24 @@ src/
 
 - `.github/workflows/ci.yml`：PR / 手动触发时跑 `npm ci` → `npm test` → `npm run build`。
 - `.github/workflows/deploy.yml`：推送到 `main` 时自动构建并发布到 GitHub Pages。
+
+## 离线与安装（PWA）
+
+- 首次访问后 Service Worker 会预缓存全部构建产物，之后断网 / 飞行模式也能直接开玩；所有美术与音效均为运行时生成，没有需要额外下载的素材。
+- 可安装为独立应用：桌面 Chrome / Edge 用地址栏的安装图标，iOS Safari 用「分享 → 添加到主屏幕」。启动后竖屏、无地址栏，与原生体验一致。
+- 首次缓存完成会提示「已缓存到本机」；检测到新版本时底部出现「新版本已就绪 / 刷新」，由玩家主动更新，避免局内被打断。
+- 配置集中在 `vite.config.ts` 的 `VitePWA()`，图标在 `public/icons/`（按局内几何风格生成）。
+- 开发服务器不注册 Service Worker，只有构建产物生效。
+- 规则：构建后 `dist/sw.js` 与 `dist/manifest.webmanifest` 为必需产物，若改部署路径请保持 `base: './'`。
+
+本地验证离线：
+
+```bash
+npm run build
+npm run preview   # http://localhost:4173
+```
+
+打开后在 DevTools → Application → Service Workers 勾选 Offline（或直接断网），刷新仍可正常游玩。
 
 ## 部署
 

@@ -15,6 +15,7 @@
   "devDependencies": {
     "typescript": "^5.6.3",
     "vite": "^6.0.7",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^2.1.8"
   },
   "description": "竖屏弹幕射击 + 波次构筑的网页游戏（Phaser 4 + TypeScript）",

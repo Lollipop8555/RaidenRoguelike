@@ -3,6 +3,7 @@ import { BootScene } from './scenes/BootScene';
 import { BattleScene } from './scenes/BattleScene';
 import { layout } from './ui/layout';
 import { audio } from './systems/AudioSystem';
+import { setupPwa } from './pwa';
 import './ui/ui.css';
 
 layout.start();
@@ -31,6 +32,8 @@ const game = new Phaser.Game({
   },
   scene: [BootScene, BattleScene],
 });
+
+setupPwa();
 
 export default game;
 
