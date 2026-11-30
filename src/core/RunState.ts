@@ -1,4 +1,4 @@
-import type { ItemDef, RunState, ShipDef, ShipId, StatMod } from '../types/game';
+import type { ItemDef, RunMode, RunState, ShipDef, ShipId, StatMod } from '../types/game';
 import { SHIPS } from '../data/ships';
 import { ITEMS } from '../data/items';
 import { makeRng, randomSeed } from './rng';
@@ -7,10 +7,11 @@ export function shipOf(run: RunState): ShipDef {
   return SHIPS[run.shipId];
 }
 
-export function createRun(shipId: ShipId, seed: number = randomSeed()): RunState {
+export function createRun(shipId: ShipId, seed: number = randomSeed(), mode: RunMode = 'normal'): RunState {
   const ship = SHIPS[shipId];
   return {
     seed,
+    mode,
     shipId,
     stageIndex: 1,
     sectionIndex: 1,

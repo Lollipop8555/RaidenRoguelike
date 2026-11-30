@@ -1426,9 +1426,24 @@ body {
 }
 
 .home-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--muted);
+}
+
+.record-title {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.record-title:first-of-type {
+  margin-top: 4px;
 }
 
 .settings-row {

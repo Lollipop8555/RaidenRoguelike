@@ -1,4 +1,4 @@
-import type { SaveData } from '../types/game';
+import type { RunMode, SaveData } from '../types/game';
 import { el } from './dom';
 
 const LOGO = `<svg viewBox="0 0 96 96" width="72" height="72" aria-hidden="true">
@@ -27,7 +27,7 @@ function ensureHome(): HTMLElement {
 }
 
 export interface HomeHandlers {
-  onStart(): void;
+  onStart(mode: RunMode): void;
   onContinue?(): void;
   resumeLabel?: string;
   soundOn: boolean;
@@ -54,20 +54,25 @@ export function openHome(save: SaveData, handlers: HomeHandlers): void {
           : ''
       }
       <button class="btn ${hasRun ? '' : 'btn-primary'} home-btn" data-start>开始游戏</button>
+      <button class="btn home-btn" data-endless>无尽模式</button>
       <button class="btn home-btn" data-records>历史战绩</button>
       <button class="btn home-btn" data-settings>设置</button>
     </div>
     <div class="home-foot">
-      最佳 ${Math.round(save.bestScore).toLocaleString('en-US')} 分 ·
-      最远第 ${save.bestStage} 关 · 已进行 ${save.totalRuns} 局
+      <div>普通 · 最佳 ${Math.round(save.bestScore).toLocaleString('en-US')} 分 · 最远第 ${save.bestStage} 关 · ${save.totalRuns} 局</div>
+      <div>无尽 · ${save.endlessBestStage > 0 ? `最远第 ${save.endlessBestStage} 关` : '未挑战'} · ${save.endlessTotalRuns} 局</div>
     </div>
   </div>`;
   node.classList.add('show');
 
   node.querySelector<HTMLElement>('[data-continue]')?.addEventListener('click', () => handlers.onContinue?.());
   node.querySelector<HTMLElement>('[data-start]')?.addEventListener('click', () => {
-    if (hasRun) openNewRunConfirm(handlers);
-    else handlers.onStart();
+    if (hasRun) openNewRunConfirm(handlers, 'normal');
+    else handlers.onStart('normal');
+  });
+  node.querySelector<HTMLElement>('[data-endless]')?.addEventListener('click', () => {
+    if (hasRun) openNewRunConfirm(handlers, 'endless');
+    else handlers.onStart('endless');
   });
   node.querySelector<HTMLElement>('[data-records]')?.addEventListener('click', () => openRecords(save));
   node.querySelector<HTMLElement>('[data-settings]')?.addEventListener('click', () =>
@@ -91,11 +96,13 @@ function ensurePanel(kind: 'records' | 'settings' | 'confirm'): HTMLElement {
   return node;
 }
 
-/** 首页「开始游戏」在存在未完成进度时的二次确认。 */
-function openNewRunConfirm(handlers: HomeHandlers): void {
+/** 首页开始新局（普通 / 无尽）在存在未完成进度时的二次确认。 */
+function openNewRunConfirm(handlers: HomeHandlers, mode: RunMode): void {
   const node = ensurePanel('confirm');
+  const modeName = mode === 'endless' ? '无尽模式' : '普通模式';
   node.innerHTML = `<div class="modal" style="max-width:400px">
     <h2>开始新的一局？</h2>
+    <p class="sub">模式：${modeName}</p>
     <p class="sub">当前进度：${handlers.resumeLabel ?? '商店结算中'}。开始新局会清除这份进度。</p>
     <div class="foot-actions" style="margin-top:8px">
       <button class="btn" data-cancel>取消</button>
@@ -106,19 +113,26 @@ function openNewRunConfirm(handlers: HomeHandlers): void {
   node.querySelector<HTMLElement>('[data-cancel]')?.addEventListener('click', () => node.classList.remove('show'));
   node.querySelector<HTMLElement>('[data-discard]')?.addEventListener('click', () => {
     node.classList.remove('show');
-    handlers.onStart();
+    handlers.onStart(mode);
   });
 }
 
 export function openRecords(save: SaveData): void {
   const node = ensurePanel('records');
-  node.innerHTML = `<div class="modal" style="max-width:420px">
+  node.innerHTML = `<div class="modal" style="max-width:460px">
     <div class="drawer-head"><h2>历史战绩</h2><button class="btn" data-close>关闭</button></div>
+    <h3 class="record-title">普通模式</h3>
     <div class="result-grid">
       <div class="cell"><span>最佳得分</span><b>${Math.round(save.bestScore).toLocaleString('en-US')}</b></div>
       <div class="cell"><span>最远关卡</span><b>第 ${save.bestStage} 关</b></div>
       <div class="cell"><span>最多击杀</span><b>${save.bestKills}</b></div>
       <div class="cell"><span>总局数</span><b>${save.totalRuns}</b></div>
+    </div>
+    <h3 class="record-title">无尽模式</h3>
+    <div class="result-grid">
+      <div class="cell"><span>最高关卡</span><b>${save.endlessBestStage > 0 ? `第 ${save.endlessBestStage} 关` : '—'}</b></div>
+      <div class="cell"><span>最高得分</span><b>${Math.round(save.endlessBestScore).toLocaleString('en-US')}</b></div>
+      <div class="cell"><span>总局数</span><b>${save.endlessTotalRuns}</b></div>
     </div>
   </div>`;
   node.classList.add('show');

@@ -3,7 +3,7 @@ import { computeStats } from '../src/core/Stats';
 import { manualMerge, tryMerge } from '../src/core/merge';
 import { makeRng } from '../src/core/rng';
 import { motionOf } from '../src/systems/PathSystem';
-import { buySlot, priceOf, rerollCost, rerollShop, rollShop, sellPriceOf } from '../src/systems/ShopSystem';
+import { buySlot, priceOf, rerollCost, rerollShop, rollShop, sellPriceOf, toggleLock } from '../src/systems/ShopSystem';
 import { rollCrateKind } from '../src/systems/CrateSystem';
 import type { CrateKind } from '../src/types/game';
 import { validateData } from '../src/data';
@@ -11,6 +11,10 @@ import { REWARD_MUL } from '../src/data/rewards';
 import { SHIP_ORDER, SHIPS } from '../src/data/ships';
 import { addItem, createRun } from '../src/core/RunState';
 import { DEFAULT_SAVE, clearRunSave, loadRunSave, normalizeRunSave, normalizeSave, writeRunSave } from '../src/core/save';
+import { applyRecords } from '../src/core/records';
+import { bossScale, mobHpMul } from '../src/core/scaling';
+import { rewardMulOf } from '../src/data/rewards';
+import { stageAt } from '../src/data/stages';
 import { crateDropChance } from '../src/systems/CrateSystem';
 import type { WeaponInstance } from '../src/types/game';
 
@@ -179,6 +183,26 @@ describe('商店', () => {
     expect(run.weapons).toHaveLength(1);
     expect(run.coins).toBe(999 - price);
   });
+
+  it('锁定商品买下后解除锁定，刷新时正常消失', () => {
+    const run = createRun('dart', 1);
+    run.coins = 999;
+    run.shop = rollShop(run, makeRng(41), 4);
+    const idx = run.shop.slots.findIndex((s) => s.kind === 'item' && !s.sold);
+    const bought = `${run.shop.slots[idx].kind}:${run.shop.slots[idx].id}`;
+
+    expect(toggleLock(run, idx)).toBe(true);
+    expect(run.shop.slots[idx].locked).toBe(true);
+    expect(buySlot(run, idx)).toBe('ok');
+    expect(run.shop.slots[idx].sold).toBe(true);
+    expect(run.shop.slots[idx].locked).toBe(false);
+
+    expect(rerollShop(run, makeRng(42), 4)).toBe(true);
+    const after = run.shop!.slots[idx];
+    expect(after.sold).toBe(false);
+    expect(after.locked).toBe(false);
+    expect(`${after.kind}:${after.id}`).not.toBe(bought);
+  });
 });
 
 
@@ -234,6 +258,15 @@ describe('存档健壮性', () => {
   it('音效开关能正确读回', () => {
     expect(normalizeSave({ version: 1, settings: { sound: false } }).settings.sound).toBe(false);
     expect(normalizeSave({ version: 1, settings: {} }).settings.sound).toBe(true);
+  });
+
+  it('无尽模式记录缺省为 0，旧存档可平滑升级', () => {
+    const old = normalizeSave({ version: 1, bestScore: 3200, totalRuns: 4 });
+    expect(old.endlessBestStage).toBe(0);
+    expect(old.endlessBestScore).toBe(0);
+    expect(old.endlessTotalRuns).toBe(0);
+    expect(old.bestScore).toBe(3200);
+    expect(old.totalRuns).toBe(4);
   });
 });
 
@@ -312,6 +345,29 @@ describe('局内商店存档', () => {
     expect(restored.shop?.slots).toHaveLength(4);
     expect(restored.shop?.slots.some((s) => s.locked)).toBe(true);
   });
+
+  it('无尽进度可保存到 5 关之后的任意段', () => {
+    const payload = makePayload();
+    payload.run.mode = 'endless';
+    payload.run.stageIndex = 12;
+    payload.run.sectionIndex = 2;
+    payload.run.shop = rollShop(payload.run, makeRng(5), 35);
+    const restored = normalizeRunSave(payload);
+    expect(restored).not.toBeNull();
+    expect(restored?.mode).toBe('endless');
+    expect(restored?.stageIndex).toBe(12);
+    expect(restored?.shop?.slots).toHaveLength(4);
+  });
+
+  it('已售商品不会保留锁定状态', () => {
+    const payload = makePayload();
+    const soldSlot = payload.run.shop!.slots[1];
+    soldSlot.sold = true;
+    soldSlot.locked = true;
+    const restored = normalizeRunSave(payload);
+    expect(restored?.shop?.slots[1].sold).toBe(true);
+    expect(restored?.shop?.slots[1].locked).toBe(false);
+  });
 });
 
 describe('局内进度读写', () => {
@@ -349,6 +405,83 @@ describe('局内进度读写', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('无尽模式曲线', () => {
+  it('收益从第 15 段起继续线性外推，普通模式封顶', () => {
+    expect(rewardMulOf(5, 3, 'normal')).toBe(3.1);
+    expect(rewardMulOf(5, 3, 'endless')).toBe(3.1);
+    let prev = rewardMulOf(5, 3, 'endless');
+    for (let k = 16; k <= 60; k += 1) {
+      const stage = Math.floor((k - 1) / 3) + 1;
+      const section = ((k - 1) % 3) + 1;
+      const cur = rewardMulOf(stage, section, 'endless');
+      expect(cur).toBeGreaterThan(prev);
+      prev = cur;
+    }
+    expect(rewardMulOf(10, 1, 'endless')).toBeCloseTo(3.1 + 0.35 * 13);
+  });
+
+  it('杂兵与 Boss 血量随关卡单调上升，普通模式数值不变', () => {
+    expect(mobHpMul(5, 'normal')).toBeCloseTo(2.4);
+    expect(bossScale(5, 'normal').mul).toBeCloseTo(Math.pow(1.6, 4) * 1.2);
+    expect(bossScale(5, 'normal').finalForm).toBe(true);
+    expect(bossScale(5, 'endless').mul).toBeCloseTo(bossScale(5, 'normal').mul);
+    expect(bossScale(6, 'endless').mul).toBeGreaterThan(bossScale(5, 'endless').mul);
+
+    let prevMob = mobHpMul(6, 'endless');
+    let prevBoss = bossScale(6, 'endless').mul;
+    for (let stage = 7; stage <= 40; stage += 1) {
+      const mob = mobHpMul(stage, 'endless');
+      const boss = bossScale(stage, 'endless').mul;
+      expect(mob).toBeGreaterThan(prevMob);
+      expect(boss).toBeGreaterThan(prevBoss);
+      prevMob = mob;
+      prevBoss = boss;
+    }
+  });
+
+  it('第 6 关起继续生成关卡：配额上升、出怪加快、段末有 Boss', () => {
+    const s6 = stageAt(6, 'endless');
+    const s12 = stageAt(12, 'endless');
+    expect(stageAt(6).id).toBe(5);
+    expect(s6.id).toBe(6);
+    expect(s6.sections).toHaveLength(3);
+    expect(s12.sections[0].quota).toBeGreaterThan(s6.sections[0].quota);
+    expect(s12.sections[0].spawnIntervalMs).toBeLessThanOrEqual(s6.sections[0].spawnIntervalMs);
+    for (const stage of [s6, s12]) {
+      expect(stage.sections[0].bossId).toBeUndefined();
+      expect(stage.sections[2].bossId).toBeTruthy();
+      for (const s of stage.sections) {
+        expect(s.formationPool.length).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe('战绩按模式分别统计', () => {
+  it('无尽局只写无尽记录，并以最高关卡为准', () => {
+    const prev = { ...DEFAULT_SAVE, bestScore: 5000, bestStage: 4, totalRuns: 7 };
+    const r = applyRecords(prev, { mode: 'endless', stage: 9, section: 2, kills: 300, score: 999999 }, false);
+    expect(r.patch).toEqual({ endlessBestStage: 9, endlessBestScore: 999999, endlessTotalRuns: 1 });
+    expect(r.isNewBest).toBe(true);
+    expect(r.bestStage).toBe(9);
+
+    const again = applyRecords(
+      { ...prev, ...r.patch },
+      { mode: 'endless', stage: 7, section: 1, kills: 10, score: 100 },
+      false,
+    );
+    expect(again.patch.endlessBestStage).toBe(9);
+    expect(again.patch.endlessBestScore).toBe(999999);
+    expect(again.isNewBest).toBe(false);
+  });
+
+  it('普通局不会写入无尽记录', () => {
+    const r = applyRecords(DEFAULT_SAVE, { mode: 'normal', stage: 3, section: 2, kills: 50, score: 1234 }, false);
+    expect(r.patch).toEqual({ bestStage: 3, bestSection: 2, bestKills: 50, bestScore: 1234, totalRuns: 1 });
+    expect(r.isNewBest).toBe(true);
   });
 });
 

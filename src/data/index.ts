@@ -7,7 +7,7 @@ import { ITEM_LIST } from './items';
 import { PATHS } from './paths';
 import { REWARD_MUL } from './rewards';
 import { SHIPS, SHIP_ORDER } from './ships';
-import { STAGES } from './stages';
+import { STAGES, stageAt } from './stages';
 import { WEAPONS, WEAPON_IDS } from './weapons';
 
 export { SHIPS, SHIP_ORDER } from './ships';
@@ -92,6 +92,18 @@ export function validateData(): string[] {
         if (p.weight <= 0) errors.push(`关卡编队权重非法: ${stage.id}`);
       }
       if (section.bossId && !BOSSES[section.bossId]) errors.push(`Boss 缺失: ${stage.id}`);
+    }
+  }
+
+  for (let stageIndex = STAGES.length + 1; stageIndex <= 40; stageIndex += 1) {
+    const stage = stageAt(stageIndex, 'endless');
+    for (const section of stage.sections) {
+      if (section.quota <= 0) errors.push(`无尽配额非法: 第 ${stageIndex} 关`);
+      if (section.spawnIntervalMs <= 0) errors.push(`无尽出怪间隔非法: 第 ${stageIndex} 关`);
+      for (const p of section.formationPool) {
+        if (!FORMATIONS[p.formationId]) errors.push(`无尽关卡引用不存在的编队: ${stageIndex} → ${p.formationId}`);
+      }
+      if (section.bossId && !BOSSES[section.bossId]) errors.push(`无尽 Boss 缺失: ${stageIndex}`);
     }
   }
 

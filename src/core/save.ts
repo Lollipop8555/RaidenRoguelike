@@ -1,9 +1,9 @@
-import type { BossId, RunState, SaveData, ShopSlot, ShipId, WeaponId, WeaponInstance } from '../types/game';
+import type { BossId, RunMode, RunState, SaveData, ShopSlot, ShipId, WeaponId, WeaponInstance } from '../types/game';
 import { ITEMS } from '../data/items';
 import { WEAPONS } from '../data/weapons';
 import { SHIPS } from '../data/ships';
 import { BOSSES } from '../data/bosses';
-import { SECTIONS_PER_STAGE, SHOP_SLOTS, TOTAL_STAGES } from '../config/gameConfig';
+import { ENDLESS_MAX_STAGE, SECTIONS_PER_STAGE, SHOP_SLOTS, TOTAL_STAGES } from '../config/gameConfig';
 import { MAX_WEAPON_SLOTS, MAX_WEAPON_TIER } from './merge';
 
 const KEY = 'rr.save.v1';
@@ -20,6 +20,9 @@ export const DEFAULT_SAVE: SaveData = {
   bestKills: 0,
   bestScore: 0,
   totalRuns: 0,
+  endlessBestStage: 0,
+  endlessBestScore: 0,
+  endlessTotalRuns: 0,
   settings: { sound: true },
 };
 
@@ -44,6 +47,9 @@ export function normalizeSave(raw: unknown): SaveData {
     bestKills: num(raw.bestKills, 0),
     bestScore: num(raw.bestScore, 0),
     totalRuns: num(raw.totalRuns, 0),
+    endlessBestStage: num(raw.endlessBestStage, 0),
+    endlessBestScore: num(raw.endlessBestScore, 0),
+    endlessTotalRuns: num(raw.endlessTotalRuns, 0),
     settings: { sound: settings.sound !== false },
   };
 }
@@ -100,13 +106,14 @@ function validSlot(raw: unknown): ShopSlot | null {
   const id = raw.id;
   if (!kind || typeof id !== 'string') return null;
   if (kind === 'weapon' ? !(id in WEAPONS) : !(id in ITEMS)) return null;
+  const sold = raw.sold === true;
   return {
     kind,
     id,
     tier: kind === 'weapon' ? Math.min(MAX_WEAPON_TIER, Math.max(1, int(raw.tier, 1))) : 1,
     price: Math.max(0, int(raw.price, 0)),
-    sold: raw.sold === true,
-    locked: raw.locked === true,
+    sold,
+    locked: !sold && raw.locked === true,
   };
 }
 
@@ -122,9 +129,10 @@ export function normalizeRunSave(raw: unknown): RunState | null {
   const shipId = run.shipId;
   if (typeof shipId !== 'string' || !(shipId in SHIPS)) return null;
 
+  const mode: RunMode = run.mode === 'endless' ? 'endless' : 'normal';
   const stageIndex = int(run.stageIndex, 0);
   const sectionIndex = int(run.sectionIndex, 0);
-  if (stageIndex < 1 || stageIndex > TOTAL_STAGES) return null;
+  if (stageIndex < 1 || stageIndex > (mode === 'endless' ? ENDLESS_MAX_STAGE : TOTAL_STAGES)) return null;
   if (sectionIndex < 1 || sectionIndex > SECTIONS_PER_STAGE) return null;
 
   const maxHp = int(run.maxHp, 0);
@@ -166,6 +174,7 @@ export function normalizeRunSave(raw: unknown): RunState | null {
 
   return {
     seed: seed > 0 ? seed : 1,
+    mode,
     shipId: shipId as ShipId,
     stageIndex,
     sectionIndex,

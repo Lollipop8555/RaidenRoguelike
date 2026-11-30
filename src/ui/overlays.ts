@@ -1,4 +1,4 @@
-import type { ResultPayload, ShipId } from '../types/game';
+import type { ResultPayload, RunMode, ShipId } from '../types/game';
 import { SHIPS, SHIP_ORDER } from '../data/ships';
 import { el } from './dom';
 
@@ -26,8 +26,10 @@ export function openSelect(
   onPick: (id: ShipId) => void,
   best?: { score: number; stage: number },
   previews?: Partial<Record<ShipId, string>>,
+  mode: RunMode = 'normal',
 ): void {
   const node = show('select-overlay');
+  const endless = mode === 'endless';
   const cards = SHIP_ORDER.map((id) => {
     const s = SHIPS[id];
     return `<div class="card" data-pick="${id}">
@@ -42,10 +44,19 @@ export function openSelect(
     </div>`;
   }).join('');
 
+  const recordLine = endless
+    ? best && best.stage > 0
+      ? `无尽最高：第 ${best.stage} 关`
+      : ''
+    : best && best.score > 0
+      ? `历史最佳：${Math.round(best.score).toLocaleString('en-US')} 分 · 最远第 ${best.stage} 关`
+      : '';
+
   node.innerHTML = `<div class="modal">
-    <h2>选择机体</h2>
+    <h2>选择机体${endless ? ' · 无尽' : ''}</h2>
     <p class="sub">主武器不占武器槽、不可更换，只随关卡自动增强。开局三选一决定你的最低攻击力。</p>
-    ${best && best.score > 0 ? `<p class="sub">历史最佳：${Math.round(best.score).toLocaleString('en-US')} 分 · 最远第 ${best.stage} 关</p>` : ''}
+    ${endless ? '<p class="sub">无尽模式：难度与收益随关卡爬升，阵亡后结算。</p>' : ''}
+    ${recordLine ? `<p class="sub">${recordLine}</p>` : ''}
     <div class="cards">${cards}</div>
   </div>`;
 
@@ -110,16 +121,35 @@ export function openResult(payload: ResultPayload, onRestart: () => void, onHome
   const node = show('result-overlay');
   const minutes = Math.floor(payload.timeMs / 60000);
   const seconds = Math.floor((payload.timeMs % 60000) / 1000);
+  const endless = payload.mode === 'endless';
+  const title = endless ? '无尽挑战结束' : payload.win ? '通关！' : '任务失败';
+  const sub = endless
+    ? `到达第 ${payload.stage} 关 · 段 ${payload.section}`
+    : payload.win
+      ? '你活过了全部 5 个关卡'
+      : `倒在第 ${payload.stage} 关 · 段 ${payload.section}`;
+  const cells = endless
+    ? [
+        ['最远关卡', `第 ${payload.stage} 关`],
+        ['最高关卡', `第 ${payload.bestStage} 关`],
+        ['得分', Math.round(payload.score).toLocaleString('en-US')],
+        ['用时', `${minutes}:${String(seconds).padStart(2, '0')}`],
+      ]
+    : [
+        ['得分', Math.round(payload.score).toLocaleString('en-US')],
+        ['历史最高', Math.round(payload.bestScore).toLocaleString('en-US')],
+        ['击杀', String(payload.kills)],
+        ['用时', `${minutes}:${String(seconds).padStart(2, '0')}`],
+      ];
+  const beatText = endless ? '★ 最高关卡刷新' : '★ 新纪录';
+
   node.innerHTML = `<div class="modal" style="max-width:560px">
-    <h2>${payload.win ? '通关！' : '任务失败'}</h2>
-    <p class="sub">${payload.win ? '你活过了全部 5 个关卡' : `倒在第 ${payload.stage} 关 · 段 ${payload.section}`}</p>
+    <h2>${title}</h2>
+    <p class="sub">${sub}</p>
     <div class="result-grid">
-      <div class="cell"><span>得分</span><b>${Math.round(payload.score).toLocaleString('en-US')}</b></div>
-      <div class="cell"><span>历史最高</span><b>${Math.round(payload.bestScore).toLocaleString('en-US')}</b></div>
-      <div class="cell"><span>击杀</span><b>${payload.kills}</b></div>
-      <div class="cell"><span>用时</span><b>${minutes}:${String(seconds).padStart(2, '0')}</b></div>
+      ${cells.map(([label, value]) => `<div class="cell"><span>${label}</span><b>${value}</b></div>`).join('')}
     </div>
-    ${payload.isNewBest ? '<p class="new-best">★ 新纪录</p>' : ''}
+    ${payload.isNewBest ? `<p class="new-best">${beatText}</p>` : ''}
     <div class="foot-actions" style="margin-top:8px">
       <button class="btn btn-primary" data-again>再来一局</button>
       ${onHome ? '<button class="btn" data-home>返回主页</button>' : ''}

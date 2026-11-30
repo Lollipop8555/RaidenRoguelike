@@ -160,7 +160,8 @@ export function rerollShop(run: RunState, rng: Rng, k: number): boolean {
 
   for (let i = 0; i < fresh.slots.length; i += 1) {
     const old = shop.slots[i];
-    if (old?.locked) fresh.slots[i] = old;
+    // 锁只保护「还没买」的商品；已售格子由本次刷新正常替换
+    if (old?.locked && !old.sold) fresh.slots[i] = old;
   }
 
   run.shop = fresh;
@@ -190,6 +191,7 @@ export function buySlot(run: RunState, index: number): BuyResult {
     run.weapons = merged.weapons;
     run.statsDirty = true;
     slot.sold = true;
+    slot.locked = false;
     return 'ok';
   }
 
@@ -202,6 +204,7 @@ export function buySlot(run: RunState, index: number): BuyResult {
   run.items[slot.id] = cur + 1;
   run.statsDirty = true;
   slot.sold = true;
+  slot.locked = false;
   return 'ok';
 }
 

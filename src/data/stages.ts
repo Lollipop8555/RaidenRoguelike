@@ -1,4 +1,12 @@
-import type { StageDef } from '../types/game';
+import type { RunMode, SectionDef, StageDef } from '../types/game';
+import {
+  ENDLESS_QUOTA_STEP,
+  ENDLESS_SPAWN_FLOOR,
+  ENDLESS_SPAWN_STEP,
+  SECTIONS_PER_STAGE,
+  TOTAL_STAGES,
+} from '../config/gameConfig';
+import { BOSS_ORDER } from './bosses';
 
 const pool = (entries: [string, number][]) => entries.map(([formationId, weight]) => ({ formationId, weight }));
 
@@ -107,6 +115,47 @@ export const STAGES: StageDef[] = [
   },
 ];
 
-export function stageAt(index: number): StageDef {
-  return STAGES[Math.min(Math.max(1, index), STAGES.length) - 1];
+/** 无尽模式第 6 关起的编队池：沿用后期的混合编队，按段递进加压。 */
+const ENDLESS_POOLS: ReturnType<typeof pool>[] = [
+  pool([
+    ['ufo-loop3', 3],
+    ['gunner-trio', 3],
+    ['mixed-assault', 1],
+    ['diver-pair', 1],
+  ]),
+  pool([
+    ['gunner-trio', 3],
+    ['mixed-assault', 3],
+    ['mixed-sweep', 2],
+    ['diver-pair', 2],
+  ]),
+  pool([
+    ['mixed-assault', 3],
+    ['mixed-sweep', 3],
+    ['gunner-trio', 2],
+    ['diver-pair', 2],
+  ]),
+];
+
+function endlessStageDef(stage: number): StageDef {
+  const extra = stage - TOTAL_STAGES;
+  const sections: SectionDef[] = [];
+  for (let i = 0; i < SECTIONS_PER_STAGE; i += 1) {
+    sections.push({
+      quota: 56 + ENDLESS_QUOTA_STEP * extra + i * 2,
+      spawnIntervalMs: Math.max(ENDLESS_SPAWN_FLOOR, 2200 - ENDLESS_SPAWN_STEP * extra),
+      formationPool: ENDLESS_POOLS[i] ?? ENDLESS_POOLS[ENDLESS_POOLS.length - 1],
+      bossId: i === SECTIONS_PER_STAGE - 1 ? BOSS_ORDER[(stage - 1) % BOSS_ORDER.length] : undefined,
+    });
+  }
+  return { id: stage, name: `深渊 ${stage}`, sections };
+}
+
+/**
+ * 普通模式在 5 关封顶；无尽模式从第 6 关起按曲线生成新关卡（Boss 每关底都出现）。
+ */
+export function stageAt(index: number, mode: RunMode = 'normal'): StageDef {
+  const stage = Math.max(1, Math.floor(index));
+  if (mode === 'endless' && stage > STAGES.length) return endlessStageDef(stage);
+  return STAGES[Math.min(stage, STAGES.length) - 1];
 }

@@ -168,12 +168,16 @@ function cardsHtml(run: RunState): string {
               .filter(Boolean)
               .join(' · ')
         : (ITEMS[slot.id]?.desc ?? '');
-      const cls = ['slot-card', `r-${rarity}`, slot.locked ? 'locked' : '', slot.sold ? 'sold' : '']
+      const cls = ['slot-card', `r-${rarity}`, slot.locked && !slot.sold ? 'locked' : '', slot.sold ? 'sold' : '']
         .filter(Boolean)
         .join(' ');
 
       return `<div class="${cls}" data-card="${i}">
-        <button class="lock ${slot.locked ? 'on' : ''}" data-lock="${i}" aria-label="${slot.locked ? '解锁' : '锁定'}">${LOCK_ICON}</button>
+        ${
+          slot.sold
+            ? ''
+            : `<button class="lock ${slot.locked ? 'on' : ''}" data-lock="${i}" aria-label="${slot.locked ? '解锁' : '锁定'}">${LOCK_ICON}</button>`
+        }
         <div class="slot-head">
           <span class="slot-name">${name ?? slot.id}</span>
           ${isWeapon ? tierPips(slot.tier) : rarityGem(itemRarity)}
@@ -233,7 +237,7 @@ function render(): void {
   rootEl.querySelector('.modal')!.innerHTML = `
     <div class="shop-head">
       <h2>商店</h2>
-      <span class="shop-meta">第 ${run.stageIndex} 关 · 段 ${run.sectionIndex}</span>
+      <span class="shop-meta">${run.mode === 'endless' ? '无尽 · ' : ''}第 ${run.stageIndex} 关 · 段 ${run.sectionIndex}</span>
     </div>
     <div class="shop-body">
       <div class="shop-cards">${cardsHtml(run)}</div>

@@ -22,6 +22,8 @@ export type EffectKind = 'event' | 'tick' | 'dynamic' | 'weaponMod';
 export type AttackKind = 'aimed' | 'spread' | 'ring' | 'burst' | 'laser';
 export type FormationShape = 'line-h' | 'v' | 'column' | 'arc' | 'crossing' | 'scatter';
 export type EntrySide = 'top' | 'topLeft' | 'topRight' | 'left' | 'right';
+/** normal：5 关通关；endless：关卡无上限，阵亡结算。 */
+export type RunMode = 'normal' | 'endless';
 
 export interface StatMod {
   maxHp?: number;
@@ -219,6 +221,7 @@ export interface CrateDef {
 
 export interface RunState {
   seed: number;
+  mode: RunMode;
   shipId: ShipId;
   stageIndex: number;
   sectionIndex: number;
@@ -244,6 +247,9 @@ export interface SaveData {
   bestKills: number;
   bestScore: number;
   totalRuns: number;
+  endlessBestStage: number;
+  endlessBestScore: number;
+  endlessTotalRuns: number;
   settings: { sound: boolean };
 }
 
@@ -252,6 +258,7 @@ export interface SelectPayload {
 }
 
 export interface ResultPayload {
+  mode: RunMode;
   win: boolean;
   stage: number;
   section: number;
@@ -260,6 +267,9 @@ export interface ResultPayload {
   coins: number;
   timeMs: number;
   shipId: ShipId;
+  /** 普通：历史最高分；无尽：无尽最高分 */
   bestScore: number;
+  /** 无尽：历史最高关卡（普通模式不使用） */
+  bestStage: number;
   isNewBest: boolean;
 }

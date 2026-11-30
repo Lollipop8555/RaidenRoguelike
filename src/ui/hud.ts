@@ -9,6 +9,7 @@ export interface HudState {
   stage: number;
   section: number;
   progress: number;
+  endless?: boolean;
 }
 
 export interface Hud {
@@ -54,7 +55,7 @@ export function createHud(): Hud {
   let lastKey = '';
 
   const update = (state: HudState): void => {
-    const key = `${state.hp}|${state.maxHp}|${state.shield}|${state.coins}|${state.score}|${state.stage}|${state.section}|${state.progress.toFixed(2)}`;
+    const key = `${state.hp}|${state.maxHp}|${state.shield}|${state.coins}|${state.score}|${state.stage}|${state.section}|${state.progress.toFixed(2)}|${state.endless ? 1 : 0}`;
     if (key === lastKey) return;
     lastKey = key;
 
@@ -64,7 +65,7 @@ export function createHud(): Hud {
       pip.className = i < state.hp ? 'pip on' : 'pip';
     }
     shieldTag.textContent = state.shield > 0 ? `盾 ${state.shield}` : '';
-    waveText.textContent = `第 ${state.stage} 关 · 段 ${state.section}/3`;
+    waveText.textContent = `${state.endless ? '无尽 · ' : ''}第 ${state.stage} 关 · 段 ${state.section}/3`;
     fill.style.width = `${Math.max(0, Math.min(1, state.progress)) * 100}%`;
     coins.textContent = `◎ ${Math.round(state.coins)}`;
     score.textContent = `${Math.round(state.score).toLocaleString('en-US')}`;

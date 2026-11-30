@@ -5,6 +5,7 @@ import type {
   EffectiveStats,
   EnemyId,
   FormationDef,
+  RunMode,
   RunState,
   ShipId,
   ShopSlot,
@@ -29,6 +30,8 @@ import { rewardMulOf, sectionIndexOf } from '../data/rewards';
 import { stageAt } from '../data/stages';
 import { addCoins, addItem, addScore, createRun, damagePlayer, healPlayer, shipOf } from '../core/RunState';
 import { loadSave, writeSave, clearRunSave, loadRunSave, writeRunSave } from '../core/save';
+import { applyRecords } from '../core/records';
+import { bossScale, mobHpMul } from '../core/scaling';
 import { makeRng, type Rng } from '../core/rng';
 import { manualMerge, tryMerge } from '../core/merge';
 import { effectiveStats, damageTakenBonus, enemyBulletSpeedFactor } from '../systems/StatSystem';
@@ -113,6 +116,7 @@ export class BattleScene extends Phaser.Scene {
   private lowFpsMs = 0;
   private reducedMotion = false;
   private skipHomeNext = false;
+  private pendingMode: RunMode = 'normal';
   private floatCount = 0;
   private effectApi!: HookApi;
   private lastLocks: ShopSlot[] = [];
@@ -122,8 +126,9 @@ export class BattleScene extends Phaser.Scene {
     super('Battle');
   }
 
-  init(data?: { skipHome?: boolean }): void {
+  init(data?: { skipHome?: boolean; mode?: RunMode }): void {
     this.skipHomeNext = data?.skipHome === true;
+    this.pendingMode = data?.mode === 'endless' ? 'endless' : 'normal';
   }
 
   create(): void {
@@ -219,7 +224,7 @@ export class BattleScene extends Phaser.Scene {
 
   private startRun(shipId: ShipId): void {
     clearRunSave();
-    this.run = createRun(shipId);
+    this.run = createRun(shipId, undefined, this.pendingMode);
     this.lastLocks = [];
     this.rng = makeRng(this.run.seed);
     this.weapons = new WeaponSystem(SHIPS[shipId]);
@@ -247,7 +252,7 @@ export class BattleScene extends Phaser.Scene {
     this.run.shop = null;
     this.sectionK = sectionIndexOf(stage, section);
 
-    const stageDef = stageAt(stage);
+    const stageDef = stageAt(stage, this.run.mode);
     const sectionDef = stageDef.sections[section - 1];
     this.stageSys = new StageSystem(sectionDef, this.rng);
     this.phase = 'battle';
@@ -280,7 +285,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    if (stage === TOTAL_STAGES && section === SECTIONS_PER_STAGE) {
+    if (this.run.mode === 'normal' && stage === TOTAL_STAGES && section === SECTIONS_PER_STAGE) {
       this.endRun(true);
       return;
     }
@@ -375,11 +380,12 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private advanceAfterShop(): void {
-    this.lastLocks = (this.run.shop?.slots ?? []).filter((s) => s.locked);
+    // 已购商品不再受锁保护，避免把「已售」格子带进下一段商店
+    this.lastLocks = (this.run.shop?.slots ?? []).filter((s) => s.locked && !s.sold);
     const stage = this.run.stageIndex;
     const section = this.run.sectionIndex;
     if (section < SECTIONS_PER_STAGE) this.startSection(stage, section + 1);
-    else if (stage < TOTAL_STAGES) this.startSection(stage + 1, 1);
+    else if (this.run.mode === 'endless' || stage < TOTAL_STAGES) this.startSection(stage + 1, 1);
     else this.endRun(true);
   }
 
@@ -392,20 +398,23 @@ export class BattleScene extends Phaser.Scene {
 
     audio.play('over');
     const prev = loadSave();
-    const isNewBest = this.run.score > prev.bestScore;
-    const bestStage = win ? Math.max(prev.bestStage, TOTAL_STAGES) : Math.max(prev.bestStage, this.run.stageIndex);
-    const bestSection = Math.max(prev.bestSection, this.run.sectionIndex);
-
-    this.save = writeSave({
-      bestStage,
-      bestSection,
-      bestKills: Math.max(prev.bestKills, this.run.kills),
-      bestScore: Math.max(prev.bestScore, this.run.score),
-      totalRuns: prev.totalRuns + 1,
-    });
+    const mode = this.run.mode;
+    const record = applyRecords(
+      prev,
+      {
+        mode,
+        stage: this.run.stageIndex,
+        section: this.run.sectionIndex,
+        kills: this.run.kills,
+        score: this.run.score,
+      },
+      win,
+    );
+    this.save = writeSave(record.patch);
 
     openResult(
       {
+        mode,
         win,
         stage: this.run.stageIndex,
         section: this.run.sectionIndex,
@@ -414,18 +423,19 @@ export class BattleScene extends Phaser.Scene {
         coins: this.run.coins,
         timeMs: this.run.elapsedMs,
         shipId: this.run.shipId,
-        bestScore: this.save.bestScore,
-        isNewBest,
+        bestScore: record.bestScore,
+        bestStage: record.bestStage,
+        isNewBest: record.isNewBest,
       },
-      () => this.restartRun(true),
+      () => this.restartRun(true, mode),
       () => this.restartRun(false),
     );
   }
 
-  private restartRun(skipHome: boolean): void {
+  private restartRun(skipHome: boolean, mode?: RunMode): void {
     clearRunSave();
     this.closePanelsSafe();
-    this.scene.restart({ skipHome });
+    this.scene.restart({ skipHome, mode });
   }
 
   private closePanelsSafe(): void {
@@ -437,8 +447,9 @@ export class BattleScene extends Phaser.Scene {
     const save = loadSave();
     const runSave = loadRunSave();
     openHome(save, {
-      onStart: () => {
+      onStart: (mode) => {
         clearRunSave();
+        this.pendingMode = mode;
         closeHome();
         closePanels();
         this.showSelect();
@@ -451,7 +462,7 @@ export class BattleScene extends Phaser.Scene {
           }
         : undefined,
       resumeLabel: runSave
-        ? `第 ${runSave.run.stageIndex} 关 · 段 ${runSave.run.sectionIndex}`
+        ? `${runSave.run.mode === 'endless' ? '无尽 · ' : ''}第 ${runSave.run.stageIndex} 关 · 段 ${runSave.run.sectionIndex}`
         : undefined,
       soundOn: this.soundOn,
       onToggleSound: () => {
@@ -501,7 +512,12 @@ export class BattleScene extends Phaser.Scene {
       const src = this.textures.get(`ship-${id}`).getSourceImage() as HTMLCanvasElement | null;
       if (src && typeof src.toDataURL === 'function') previews[id] = src.toDataURL();
     }
-    openSelect((shipId) => this.startRun(shipId), { score: this.save.bestScore, stage: this.save.bestStage }, previews);
+    const mode = this.pendingMode;
+    const best =
+      mode === 'endless'
+        ? { score: this.save.endlessBestScore, stage: this.save.endlessBestStage }
+        : { score: this.save.bestScore, stage: this.save.bestStage };
+    openSelect((shipId) => this.startRun(shipId), best, previews, mode);
   }
 
   private writeSaveSafe(): void {
@@ -668,7 +684,7 @@ export class BattleScene extends Phaser.Scene {
           onResume: () => {
             this.setPaused(false);
           },
-          onRestart: () => this.restartRun(true),
+          onRestart: () => this.restartRun(true, this.run?.mode),
           onStats: () => {
             if (this.run) openDrawer(this.run, this.stats);
           },
@@ -813,8 +829,8 @@ export class BattleScene extends Phaser.Scene {
       this.spawnPortal(px, py);
     }
     const offsets = formationLayout(def, this.rng);
-    const hpMul = 1 + 0.35 * (this.run.stageIndex - 1);
-    const mul = rewardMulOf(this.run.stageIndex, this.run.sectionIndex);
+    const hpMul = mobHpMul(this.run.stageIndex, this.run.mode);
+    const mul = rewardMulOf(this.run.stageIndex, this.run.sectionIndex, this.run.mode);
 
     for (const offset of offsets) {
       const enemyId = this.rng.weighted(def.enemyWeights.map((w) => ({ item: w.enemyId, weight: w.weight })));
@@ -847,9 +863,8 @@ export class BattleScene extends Phaser.Scene {
     this.boss = new Boss(this);
     this.add.existing(this.boss);
     this.physics.add.existing(this.boss);
-    const isFinal = this.run.stageIndex === TOTAL_STAGES;
-    const stageMul = Math.pow(1.6, this.run.stageIndex - 1) * (isFinal ? 1.2 : 1);
-    this.boss.spawn(id, stageMul, isFinal);
+    const scale = bossScale(this.run.stageIndex, this.run.mode);
+    this.boss.spawn(id, scale.mul, scale.finalForm);
 
     this.bossColliders.push(
       this.physics.add.overlap(this.pools.playerBullets, this.boss, (_boss, b) => {
@@ -878,7 +893,7 @@ export class BattleScene extends Phaser.Scene {
 
   private onBossDeath(): void {
     if (!this.boss) return;
-    const mul = rewardMulOf(this.run.stageIndex, this.run.sectionIndex);
+    const mul = rewardMulOf(this.run.stageIndex, this.run.sectionIndex, this.run.mode);
     const stage = this.run.stageIndex;
     const coins = Math.round((40 + 20 * (stage - 1)) * 1);
     const score = Math.round(1500 * stage * mul);
@@ -940,7 +955,7 @@ export class BattleScene extends Phaser.Scene {
     this.burst(cx, cy, 0x9fd8ff, 8);
     audio.play('crate');
     crate.despawn();
-    const mul = rewardMulOf(this.run.stageIndex, this.run.sectionIndex);
+    const mul = rewardMulOf(this.run.stageIndex, this.run.sectionIndex, this.run.mode);
     let msg = '';
 
     if (kind === 'supply') {
@@ -1544,6 +1559,7 @@ export class BattleScene extends Phaser.Scene {
       stage: this.run.stageIndex,
       section: this.run.sectionIndex,
       progress,
+      endless: this.run.mode === 'endless',
     });
   }
 
