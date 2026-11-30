@@ -4,7 +4,7 @@ import { WEAPONS } from '../data/weapons';
 import { rerollCost, sellPriceOf, weaponPriceOf } from '../systems/ShopSystem';
 import { statsMarkup } from './panels';
 import { el } from './dom';
-import { itemIcon, rarityGem, weaponIcon } from './marks';
+import { itemIcon, rarityGem, tierPips, weaponIcon } from './marks';
 import { hidePopover, showPopover } from './popover';
 
 export interface ShopHandlers {
@@ -49,6 +49,11 @@ function ensureRoot(): HTMLElement {
 
 function weaponBody(id: WeaponId, tier: number, run: RunState): string {
   const def = WEAPONS[id];
+  const owned = run.weapons
+    .filter((w) => w.id === id)
+    .map((w) => w.tier)
+    .sort((a, b) => a - b);
+  const ownedRow = owned.length > 0 ? `<div class="pop-row"><span>已持有</span><b>${owned.map((t) => `阶${t}`).join(' · ')}</b></div>` : '';
   if (def.aim === 'shield') {
     return `<div class="pop-title">${weaponIcon(id, 20, tier)}<span>${def.name}</span></div>
       <div class="pop-stats">
@@ -57,7 +62,7 @@ function weaponBody(id: WeaponId, tier: number, run: RunState): string {
         <div><span>撞击伤害</span><b>${Math.round(def.damage * tier)}</b></div>
         <div><span>恢复</span><b>每段</b></div>
       </div>
-      <div class="pop-desc">环绕机体拦截敌弹与敌机，破碎后本段不再恢复</div>`;
+      <div class="pop-desc">环绕机体拦截敌弹与敌机，破碎后本段不再恢复</div>${ownedRow}`;
   }
   const dmg = def.damage * Math.pow(1.6, tier - 1);
   const cd = def.cooldownMs * Math.pow(0.9, tier - 1);
@@ -81,7 +86,7 @@ function weaponBody(id: WeaponId, tier: number, run: RunState): string {
       <div><span>弹速</span><b>${def.speed}</b></div>
       <div><span>穿透</span><b>${pierce}</b></div>
     </div>
-    <div class="pop-desc">${tag}</div>`;
+    <div class="pop-desc">${tag}</div>${ownedRow}`;
 }
 
 function itemBody(id: string, run: RunState): string {
@@ -172,6 +177,8 @@ function cardsHtml(run: RunState): string {
         run.weapons.length >= 6 &&
         run.weapons.some((w) => w.id === slot.id && w.tier === slot.tier);
       const def = isWeapon ? WEAPONS[slot.id as WeaponId] : undefined;
+      const mergeable =
+        isWeapon && slot.tier < 4 && run.weapons.some((w) => w.id === slot.id && w.tier === slot.tier);
       const meta = isWeapon
         ? upgrade
           ? slot.tier >= 4
@@ -194,7 +201,13 @@ function cardsHtml(run: RunState): string {
             : `<button class="lock ${slot.locked ? 'on' : ''}" data-lock="${i}" aria-label="${slot.locked ? '解锁' : '锁定'}">${LOCK_ICON}</button>`
         }
         <div class="slot-head">
-          ${isWeapon ? `<span class="slot-icon">${weaponIcon(slot.id as WeaponId, 22, slot.tier)}</span>` : ''}
+          ${
+            isWeapon
+              ? `<span class="slot-icon ${mergeable ? 'mergeable' : ''}" title="${
+                  mergeable ? `已持有同阶，可合成 → 阶 ${slot.tier + 1}` : `在售阶 ${slot.tier}`
+                }">${weaponIcon(slot.id as WeaponId, 22, slot.tier)}${tierPips(slot.tier)}</span>`
+              : ''
+          }
           <span class="slot-name">${name ?? slot.id}</span>
           ${isWeapon ? '' : rarityGem(itemRarity)}
         </div>
@@ -215,6 +228,7 @@ function ownedWeaponsHtml(run: RunState): string {
       (w, i) => `<button class="wslot" data-own-weapon="${i}">
         <span class="wicon">${weaponIcon(w.id, 24, w.tier)}</span>
         <span class="wname">${WEAPONS[w.id].name}</span>
+        ${tierPips(w.tier)}
       </button>`,
     )
     .join('');

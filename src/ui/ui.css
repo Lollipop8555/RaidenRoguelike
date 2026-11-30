@@ -704,8 +704,12 @@ body {
 }
 
 .slot-name {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 700;
   font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .slot-meta {
@@ -1833,7 +1837,19 @@ body {
 
 .slot-icon {
   display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex: none;
+}
+
+/* 商店卡片图标旁的阶数点阵：与武器栏同款，同阶可合成时点亮为绿色 */
+.slot-icon .pips {
+  margin: 0;
+}
+
+.slot-icon.mergeable .pips i.on {
+  background: #4ade80;
+  box-shadow: 0 0 5px rgba(74, 222, 128, 0.85);
 }
 
 .hud-loadout {
