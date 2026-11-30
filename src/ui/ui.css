@@ -1407,10 +1407,22 @@ body {
 }
 
 .home-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
   width: 100%;
-  padding: 13px 0;
+  padding: 12px 0;
   font-size: 14px;
   letter-spacing: 0.09em;
+  line-height: 1.25;
+}
+
+.home-btn-sub {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  opacity: 0.72;
 }
 
 .home-foot {

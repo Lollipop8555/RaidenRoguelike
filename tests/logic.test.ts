@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { computeStats } from '../src/core/Stats';
 import { manualMerge, tryMerge } from '../src/core/merge';
 import { makeRng } from '../src/core/rng';
@@ -10,7 +10,7 @@ import { validateData } from '../src/data';
 import { REWARD_MUL } from '../src/data/rewards';
 import { SHIP_ORDER, SHIPS } from '../src/data/ships';
 import { addItem, createRun } from '../src/core/RunState';
-import { DEFAULT_SAVE, normalizeSave } from '../src/core/save';
+import { DEFAULT_SAVE, clearRunSave, loadRunSave, normalizeRunSave, normalizeSave, writeRunSave } from '../src/core/save';
 import { crateDropChance } from '../src/systems/CrateSystem';
 import type { WeaponInstance } from '../src/types/game';
 
@@ -234,6 +234,121 @@ describe('存档健壮性', () => {
   it('音效开关能正确读回', () => {
     expect(normalizeSave({ version: 1, settings: { sound: false } }).settings.sound).toBe(false);
     expect(normalizeSave({ version: 1, settings: {} }).settings.sound).toBe(true);
+  });
+});
+
+describe('局内商店存档', () => {
+  const makePayload = () => {
+    const run = createRun('dart', 12345);
+    run.stageIndex = 2;
+    run.sectionIndex = 3;
+    run.hp = 3;
+    run.maxHp = 6;
+    run.coins = 900;
+    run.score = 4321;
+    run.kills = 17;
+    run.items['plating'] = 2;
+    run.weapons = [{ id: 'vulcan', tier: 2 }];
+    run.shop = rollShop(run, makeRng(7), 6);
+    return { version: 1, savedAt: 1, run };
+  };
+
+  it('商店进度可完整往返，已购商品保持已售', () => {
+    const payload = makePayload();
+    const price = payload.run.shop!.slots[0].price;
+    expect(buySlot(payload.run, 0)).toBe('ok');
+
+    const restored = normalizeRunSave(payload);
+    expect(restored).not.toBeNull();
+    if (!restored) return;
+    expect(restored.stageIndex).toBe(2);
+    expect(restored.sectionIndex).toBe(3);
+    expect(restored.hp).toBe(3);
+    expect(restored.score).toBe(4321);
+    expect(restored.kills).toBe(17);
+    expect(restored.coins).toBe(900 - price);
+    expect(restored.shop?.slots[0].sold).toBe(true);
+    expect(restored.shop?.slots[0].price).toBe(price);
+    expect(restored.items['plating']).toBe(2);
+    expect(restored.weapons[0]).toEqual({ id: 'vulcan', tier: 2 });
+    expect(restored.weapons.length).toBe(payload.run.weapons.length);
+  });
+
+  it('没有商店状态 / 越界 / 死亡 / 未知机体一律视为无存档', () => {
+    const reject = (patch: (p: ReturnType<typeof makePayload>) => void) => {
+      const payload = makePayload();
+      patch(payload);
+      return normalizeRunSave(payload);
+    };
+
+    expect(reject((p) => void (p.run.shop = null))).toBeNull();
+    expect(reject((p) => void (p.run.stageIndex = 0))).toBeNull();
+    expect(reject((p) => void (p.run.stageIndex = 6))).toBeNull();
+    expect(reject((p) => void (p.run.sectionIndex = 4))).toBeNull();
+    expect(reject((p) => void (p.run.hp = 0))).toBeNull();
+    expect(reject((p) => void (p.run.shipId = 'ghost' as never))).toBeNull();
+    expect(normalizeRunSave({ ...makePayload(), version: 2 })).toBeNull();
+    expect(normalizeRunSave(null)).toBeNull();
+  });
+
+  it('脏字段被裁剪：未知道具、超阶武器、空槽补位', () => {
+    const payload = makePayload();
+    payload.run.items['not-an-item'] = 5;
+    payload.run.items['plating'] = 99;
+    payload.run.weapons = [
+      { id: 'vulcan', tier: 99 },
+      { id: 'nope' as never, tier: 1 },
+    ];
+    payload.run.shop!.slots[0] = { kind: 'weapon', id: 'nope' as never, tier: 1, price: 10, sold: false, locked: false };
+    payload.run.shop!.slots.pop();
+    payload.run.shop!.slots[1].locked = true;
+
+    const restored = normalizeRunSave(payload);
+    expect(restored).not.toBeNull();
+    if (!restored) return;
+    expect(restored.items['not-an-item']).toBeUndefined();
+    expect(restored.items['plating']).toBe(3);
+    expect(restored.weapons).toEqual([{ id: 'vulcan', tier: 4 }]);
+    expect(restored.shop?.slots).toHaveLength(4);
+    expect(restored.shop?.slots.some((s) => s.locked)).toBe(true);
+  });
+});
+
+describe('局内进度读写', () => {
+  const stubStorage = () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    });
+  };
+
+  it('只有停在商店时才落盘，清除后读不到', () => {
+    stubStorage();
+    try {
+      const run = createRun('dart', 999);
+      run.stageIndex = 3;
+      run.sectionIndex = 2;
+      run.shop = rollShop(run, makeRng(3), 8);
+
+      writeRunSave(run);
+      expect(loadRunSave()?.run.stageIndex).toBe(3);
+      expect(loadRunSave()?.run.shop?.slots).toHaveLength(4);
+
+      run.shop = null;
+      writeRunSave(run);
+      expect(loadRunSave()?.run.stageIndex).toBe(3);
+
+      clearRunSave();
+      expect(loadRunSave()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -28,7 +28,7 @@ import { SHIPS, SHIP_ORDER } from '../data/ships';
 import { rewardMulOf, sectionIndexOf } from '../data/rewards';
 import { stageAt } from '../data/stages';
 import { addCoins, addItem, addScore, createRun, damagePlayer, healPlayer, shipOf } from '../core/RunState';
-import { loadSave, writeSave } from '../core/save';
+import { loadSave, writeSave, clearRunSave, loadRunSave, writeRunSave } from '../core/save';
 import { makeRng, type Rng } from '../core/rng';
 import { manualMerge, tryMerge } from '../core/merge';
 import { effectiveStats, damageTakenBonus, enemyBulletSpeedFactor } from '../systems/StatSystem';
@@ -218,7 +218,9 @@ export class BattleScene extends Phaser.Scene {
   // ---------------------------------------------------------------- 运行
 
   private startRun(shipId: ShipId): void {
+    clearRunSave();
     this.run = createRun(shipId);
+    this.lastLocks = [];
     this.rng = makeRng(this.run.seed);
     this.weapons = new WeaponSystem(SHIPS[shipId]);
     this.effects = createEffectState();
@@ -294,8 +296,15 @@ export class BattleScene extends Phaser.Scene {
     }
     this.lastLocks = [];
     this.run.shop = shop;
+    this.persistRun();
     this.openShopUI();
     this.updateHud();
+  }
+
+  /** 只在商店里落盘：读档后必定回到本次结算商店，战场局面一律不记录。 */
+  private persistRun(): void {
+    if (!this.run || !this.run.shop) return;
+    writeRunSave(this.run);
   }
 
   private openShopUI(): void {
@@ -325,6 +334,7 @@ export class BattleScene extends Phaser.Scene {
         }
         refreshShop(this.run, this.stats);
         this.updateHud();
+        this.persistRun();
       },
       onSell: (i) => {
         sellWeapon(this.run, i, k, this.stats.recyclePct);
@@ -333,10 +343,12 @@ export class BattleScene extends Phaser.Scene {
         this.renderPanels();
         refreshShop(this.run, this.stats);
         this.updateHud();
+        this.persistRun();
       },
       onLock: (i) => {
         toggleLock(this.run, i);
         refreshShop(this.run, this.stats);
+        this.persistRun();
       },
       onMerge: (i) => {
         const res = manualMerge(this.run.weapons, i);
@@ -346,12 +358,14 @@ export class BattleScene extends Phaser.Scene {
         this.weapons.sync(this.run);
         this.renderPanels();
         refreshShop(this.run, this.stats);
+        this.persistRun();
         audio.play('merge');
         toast(`合成成功 · 阶 ${res.tier}`);
       },
       onReroll: () => {
         rerollShop(this.run, this.rng, k);
         refreshShop(this.run, this.stats);
+        this.persistRun();
       },
       onNext: () => {
         closeShop();
@@ -370,6 +384,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private endRun(win: boolean): void {
+    clearRunSave();
     this.phase = 'result';
     this.physics.pause();
     this.input.enabled = false;
@@ -408,6 +423,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private restartRun(skipHome: boolean): void {
+    clearRunSave();
     this.closePanelsSafe();
     this.scene.restart({ skipHome });
   }
@@ -419,12 +435,24 @@ export class BattleScene extends Phaser.Scene {
 
   private showHome(): void {
     const save = loadSave();
+    const runSave = loadRunSave();
     openHome(save, {
       onStart: () => {
+        clearRunSave();
         closeHome();
         closePanels();
         this.showSelect();
       },
+      onContinue: runSave
+        ? () => {
+            closeHome();
+            closePanels();
+            this.resumeRun(runSave.run);
+          }
+        : undefined,
+      resumeLabel: runSave
+        ? `第 ${runSave.run.stageIndex} 关 · 段 ${runSave.run.sectionIndex}`
+        : undefined,
       soundOn: this.soundOn,
       onToggleSound: () => {
         this.soundOn = !this.soundOn;
@@ -433,6 +461,38 @@ export class BattleScene extends Phaser.Scene {
         return this.soundOn;
       },
     });
+  }
+
+  /** 从商店档恢复：只还原已结算的进度与商品，不重建战场。 */
+  private resumeRun(saved: RunState): void {
+    this.run = saved;
+    this.lastLocks = [];
+    this.rng = makeRng(saved.seed);
+    this.weapons = new WeaponSystem(shipOf(saved));
+    this.effects = createEffectState();
+    this.stats = effectiveStats(saved);
+    this.sectionK = sectionIndexOf(saved.stageIndex, saved.sectionIndex);
+    this.phase = 'shop';
+    this.paused = false;
+    this.boss = null;
+    this.stageSys = null;
+    this.clearBossBar();
+    this.droneUntil = 0;
+    this.droneCd = 0;
+    this.degrade = this.reducedMotion ? 2 : 0;
+    this.lowFpsMs = 0;
+    this.floatCount = 0;
+    this.stars.setVisible(!this.reducedMotion);
+
+    this.player.configure(`ship-${saved.shipId}`, PLAYER_HITBOX);
+    this.player.setVisible(true);
+    this.weapons.sync(saved);
+
+    this.physics.pause();
+    this.input.enabled = false;
+    this.openShopUI();
+    this.updateHud();
+    this.renderPanels();
   }
 
   private showSelect(): void {

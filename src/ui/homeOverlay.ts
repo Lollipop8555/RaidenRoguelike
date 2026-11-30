@@ -17,6 +17,7 @@ const LOGO = `<svg viewBox="0 0 96 96" width="72" height="72" aria-hidden="true"
 let home: HTMLElement | null = null;
 let records: HTMLElement | null = null;
 let settings: HTMLElement | null = null;
+let confirmNewRun: HTMLElement | null = null;
 
 function ensureHome(): HTMLElement {
   if (home) return home;
@@ -27,12 +28,15 @@ function ensureHome(): HTMLElement {
 
 export interface HomeHandlers {
   onStart(): void;
+  onContinue?(): void;
+  resumeLabel?: string;
   soundOn: boolean;
   onToggleSound(): boolean;
 }
 
 export function openHome(save: SaveData, handlers: HomeHandlers): void {
   const node = ensureHome();
+  const hasRun = typeof handlers.onContinue === 'function';
   node.innerHTML = `<div class="home">
     <div class="home-logo">
       ${LOGO}
@@ -42,7 +46,14 @@ export function openHome(save: SaveData, handlers: HomeHandlers): void {
       </div>
     </div>
     <div class="home-menu">
-      <button class="btn btn-primary home-btn" data-start>开始游戏</button>
+      ${
+        hasRun
+          ? `<button class="btn btn-primary home-btn" data-continue>继续游戏${
+              handlers.resumeLabel ? `<span class="home-btn-sub">${handlers.resumeLabel}</span>` : ''
+            }</button>`
+          : ''
+      }
+      <button class="btn ${hasRun ? '' : 'btn-primary'} home-btn" data-start>开始游戏</button>
       <button class="btn home-btn" data-records>历史战绩</button>
       <button class="btn home-btn" data-settings>设置</button>
     </div>
@@ -53,7 +64,11 @@ export function openHome(save: SaveData, handlers: HomeHandlers): void {
   </div>`;
   node.classList.add('show');
 
-  node.querySelector<HTMLElement>('[data-start]')?.addEventListener('click', () => handlers.onStart());
+  node.querySelector<HTMLElement>('[data-continue]')?.addEventListener('click', () => handlers.onContinue?.());
+  node.querySelector<HTMLElement>('[data-start]')?.addEventListener('click', () => {
+    if (hasRun) openNewRunConfirm(handlers);
+    else handlers.onStart();
+  });
   node.querySelector<HTMLElement>('[data-records]')?.addEventListener('click', () => openRecords(save));
   node.querySelector<HTMLElement>('[data-settings]')?.addEventListener('click', () =>
     openSettings(handlers.soundOn, handlers.onToggleSound),
@@ -62,16 +77,37 @@ export function openHome(save: SaveData, handlers: HomeHandlers): void {
 
 export function closeHome(): void {
   home?.classList.remove('show');
+  confirmNewRun?.classList.remove('show');
 }
 
-function ensurePanel(kind: 'records' | 'settings'): HTMLElement {
-  const existing = kind === 'records' ? records : settings;
+function ensurePanel(kind: 'records' | 'settings' | 'confirm'): HTMLElement {
+  const existing = kind === 'records' ? records : kind === 'settings' ? settings : confirmNewRun;
   if (existing) return existing;
   const node = el('div', 'overlay panel-overlay');
   document.body.appendChild(node);
   if (kind === 'records') records = node;
-  else settings = node;
+  else if (kind === 'settings') settings = node;
+  else confirmNewRun = node;
   return node;
+}
+
+/** 首页「开始游戏」在存在未完成进度时的二次确认。 */
+function openNewRunConfirm(handlers: HomeHandlers): void {
+  const node = ensurePanel('confirm');
+  node.innerHTML = `<div class="modal" style="max-width:400px">
+    <h2>开始新的一局？</h2>
+    <p class="sub">当前进度：${handlers.resumeLabel ?? '商店结算中'}。开始新局会清除这份进度。</p>
+    <div class="foot-actions" style="margin-top:8px">
+      <button class="btn" data-cancel>取消</button>
+      <button class="btn btn-warn" data-discard>放弃进度</button>
+    </div>
+  </div>`;
+  node.classList.add('show');
+  node.querySelector<HTMLElement>('[data-cancel]')?.addEventListener('click', () => node.classList.remove('show'));
+  node.querySelector<HTMLElement>('[data-discard]')?.addEventListener('click', () => {
+    node.classList.remove('show');
+    handlers.onStart();
+  });
 }
 
 export function openRecords(save: SaveData): void {
@@ -110,4 +146,5 @@ export function openSettings(soundOn: boolean, onToggleSound: () => boolean): vo
 export function closePanels(): void {
   records?.classList.remove('show');
   settings?.classList.remove('show');
+  confirmNewRun?.classList.remove('show');
 }
